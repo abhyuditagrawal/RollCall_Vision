@@ -140,7 +140,7 @@
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
                 android:layout_height="250dp"
-                android:layout_marginBottom="24dp"
+                android:layout_marginBottom="16dp"
                 app:cardCornerRadius="12dp"
                 app:cardElevation="4dp"
                 app:cardBackgroundColor="@color/inputBackground">
@@ -152,6 +152,32 @@
                     android:scaleType="centerCrop" />
 
             </androidx.cardview.widget.CardView>
+
+            <!-- ↓↓↓ NEW: Upload Progress Bar ↓↓↓ -->
+            <ProgressBar
+                android:id="@+id/uploadProgressBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:visibility="gone"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="@color/primaryBlue"
+                android:progressBackgroundTint="@color/inputBackground" />
+
+            <!-- ↓↓↓ NEW: Upload Progress Text ↓↓↓ -->
+            <TextView
+                android:id="@+id/uploadProgressText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginBottom="16dp"
+                android:text="Uploading: 0%"
+                android:textColor="@color/primaryBlue"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <!-- Process Button -->
             <Button

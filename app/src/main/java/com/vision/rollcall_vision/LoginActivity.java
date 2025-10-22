@@ -16,17 +16,17 @@ public class LoginActivity extends AppCompatActivity {
     private Button loginButton;
     private TextView forgotPasswordText, signUpText;
 
-    // Database and session management
-    private DatabaseHelper databaseHelper;
+    // Firebase and session management
+    private FirebaseHelper firebaseHelper;  // Changed from DatabaseHelper
     private SessionManager sessionManager;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_login); // Keep the same layout
+        setContentView(R.layout.activity_login);
 
-        // Initialize database and session
-        databaseHelper = new DatabaseHelper(this);
+        // Initialize Firebase and session
+        firebaseHelper = new FirebaseHelper();
         sessionManager = new SessionManager(this);
 
         // Check if user is already logged in
@@ -43,27 +43,17 @@ public class LoginActivity extends AppCompatActivity {
         signUpText = findViewById(R.id.signUpText);
 
         // Set click listeners
-        loginButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                loginUser();
-            }
+        loginButton.setOnClickListener(v -> loginUser());
+
+        forgotPasswordText.setOnClickListener(v -> {
+            Toast.makeText(LoginActivity.this,
+                    "Forgot Password functionality coming soon",
+                    Toast.LENGTH_SHORT).show();
         });
 
-        forgotPasswordText.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                // Handle forgot password
-                Toast.makeText(LoginActivity.this, "Forgot Password functionality coming soon", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        signUpText.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(LoginActivity.this, SignUpActivity.class);
-                startActivity(intent);
-            }
+        signUpText.setOnClickListener(v -> {
+            Intent intent = new Intent(LoginActivity.this, SignUpActivity.class);
+            startActivity(intent);
         });
     }
 
@@ -71,6 +61,7 @@ public class LoginActivity extends AppCompatActivity {
         String email = emailEditText.getText().toString().trim();
         String password = passwordEditText.getText().toString().trim();
 
+        // Validation
         if (TextUtils.isEmpty(email)) {
             emailEditText.setError("Email is required");
             return;
@@ -81,23 +72,64 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // Check credentials against database
-        if (databaseHelper.checkUser(email, password)) {
-            User user = databaseHelper.getUserByEmail(email);
-            if (user != null) {
-                // Create session
-                sessionManager.createSession(user);
-                Toast.makeText(this, "Welcome back, " + user.getName() + "!", Toast.LENGTH_SHORT).show();
-                navigateToMainApp();
+        // Show loading state
+        loginButton.setEnabled(false);
+        loginButton.setText("Logging in...");
+
+        // Login with Firebase
+        firebaseHelper.loginUser(email, password, new FirebaseHelper.AuthCallback() {
+            @Override
+            public void onSuccess(String userId) {
+                // Get user data from Firestore
+                firebaseHelper.getUserData(userId, new FirebaseHelper.DataCallback() {
+                    @Override
+                    public void onSuccess(com.google.firebase.firestore.DocumentSnapshot document) {
+                        if (document.exists()) {
+                            String userName = document.getString("name");
+                            String userEmail = document.getString("email");
+
+                            // Create local session
+                            sessionManager.createSession(userId, userName, userEmail);
+
+                            Toast.makeText(LoginActivity.this,
+                                    "Welcome back, " + userName + "!",
+                                    Toast.LENGTH_SHORT).show();
+
+                            navigateToMainApp();
+                        } else {
+                            Toast.makeText(LoginActivity.this,
+                                    "User data not found",
+                                    Toast.LENGTH_SHORT).show();
+                            loginButton.setEnabled(true);
+                            loginButton.setText("Login");
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(String error) {
+                        Toast.makeText(LoginActivity.this,
+                                "Error loading user data: " + error,
+                                Toast.LENGTH_SHORT).show();
+                        loginButton.setEnabled(true);
+                        loginButton.setText("Login");
+                    }
+                });
             }
-        } else {
-            Toast.makeText(this, "Invalid email or password", Toast.LENGTH_SHORT).show();
-        }
+
+            @Override
+            public void onFailure(String error) {
+                Toast.makeText(LoginActivity.this,
+                        "Login failed: " + error,
+                        Toast.LENGTH_LONG).show();
+                loginButton.setEnabled(true);
+                loginButton.setText("Login");
+            }
+        });
     }
 
     private void navigateToMainApp() {
-        // Navigate to main app dashboard
         Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
     }

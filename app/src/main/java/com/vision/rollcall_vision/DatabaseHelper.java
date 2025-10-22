@@ -138,7 +138,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         User user = null;
         if (cursor.moveToFirst()) {
             user = new User();
-            user.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_USER_ID)));
+            // FIX: Convert int to String for Firebase compatibility
+            int userId = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_USER_ID));
+            user.setId(String.valueOf(userId));  // ← FIXED: Convert int to String
             user.setName(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_USER_NAME)));
             user.setEmail(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_USER_EMAIL)));
         }
@@ -147,15 +149,25 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return user;
     }
 
-    // Save timetable
-    public long saveTimetable(int userId, String imagePath, String scheduleJson) {
+    // Save timetable - Updated to accept String userId
+    public long saveTimetable(String userId, String imagePath, String scheduleJson) {
         SQLiteDatabase db = this.getWritableDatabase();
 
+        // Convert String userId to int for SQLite
+        int userIdInt;
+        try {
+            userIdInt = Integer.parseInt(userId);
+        } catch (NumberFormatException e) {
+            // If conversion fails, return -1
+            db.close();
+            return -1;
+        }
+
         // Delete existing timetable for user (keep only latest)
-        db.delete(TABLE_TIMETABLES, COLUMN_TIMETABLE_USER_ID + " = ?", new String[]{String.valueOf(userId)});
+        db.delete(TABLE_TIMETABLES, COLUMN_TIMETABLE_USER_ID + " = ?", new String[]{String.valueOf(userIdInt)});
 
         ContentValues values = new ContentValues();
-        values.put(COLUMN_TIMETABLE_USER_ID, userId);
+        values.put(COLUMN_TIMETABLE_USER_ID, userIdInt);
         values.put(COLUMN_TIMETABLE_IMAGE_PATH, imagePath);
         values.put(COLUMN_TIMETABLE_SCHEDULE_JSON, scheduleJson);
 
@@ -164,12 +176,23 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result;
     }
 
-    // Get user's timetable
-    public Timetable getUserTimetable(int userId) {
+    // Get user's timetable - Updated to accept String userId
+    public Timetable getUserTimetable(String userId) {
         SQLiteDatabase db = this.getReadableDatabase();
+
+        // Convert String userId to int for SQLite
+        int userIdInt;
+        try {
+            userIdInt = Integer.parseInt(userId);
+        } catch (NumberFormatException e) {
+            // If conversion fails, return null
+            db.close();
+            return null;
+        }
+
         String[] columns = {COLUMN_TIMETABLE_ID, COLUMN_TIMETABLE_IMAGE_PATH, COLUMN_TIMETABLE_SCHEDULE_JSON};
         String selection = COLUMN_TIMETABLE_USER_ID + " = ?";
-        String[] selectionArgs = {String.valueOf(userId)};
+        String[] selectionArgs = {String.valueOf(userIdInt)};
         String orderBy = COLUMN_TIMETABLE_CREATED_AT + " DESC";
 
         Cursor cursor = db.query(TABLE_TIMETABLES, columns, selection, selectionArgs, null, null, orderBy, "1");
@@ -180,7 +203,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             timetable.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_TIMETABLE_ID)));
             timetable.setImagePath(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_TIMETABLE_IMAGE_PATH)));
             timetable.setScheduleJson(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_TIMETABLE_SCHEDULE_JSON)));
-            timetable.setUserId(userId);
+            timetable.setUserId(String.valueOf(userIdInt));  // Convert to String
         }
         cursor.close();
         db.close();

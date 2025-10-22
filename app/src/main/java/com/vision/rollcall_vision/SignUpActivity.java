@@ -21,11 +21,10 @@ public class SignUpActivity extends AppCompatActivity {
     private Button signUpButton;
     private CheckBox termsCheckBox;
 
-    // Database and session management
-    private DatabaseHelper databaseHelper;
-    private SessionManager sessionManager;
+    // Firebase Helper
+    private FirebaseHelper firebaseHelper;
 
-    // Password validation patterns
+    // Password validation pattern
     private static final String PASSWORD_PATTERN =
             "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*+=?-_()/\"\\.,<>~`;:])(?=\\S+$).{8,}$";
 
@@ -36,9 +35,8 @@ public class SignUpActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_signup);
 
-        // Initialize database and session
-        databaseHelper = new DatabaseHelper(this);
-        sessionManager = new SessionManager(this);
+        // Initialize Firebase
+        firebaseHelper = new FirebaseHelper();
 
         // Initialize pattern
         pattern = Pattern.compile(PASSWORD_PATTERN);
@@ -77,25 +75,13 @@ public class SignUpActivity extends AppCompatActivity {
         });
 
         // Sign up button click
-        signUpButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                attemptSignUp();
-            }
-        });
+        signUpButton.setOnClickListener(v -> attemptSignUp());
 
         // Back to login click
-        backToLoginText.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                finish(); // Go back to login activity
-            }
-        });
+        backToLoginText.setOnClickListener(v -> finish());
 
-        // Terms checkbox click
-        termsCheckBox.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            updateSignUpButtonState();
-        });
+        // Terms checkbox
+        termsCheckBox.setOnCheckedChangeListener((buttonView, isChecked) -> updateSignUpButtonState());
 
         // Text change listeners for button state
         TextWatcher buttonStateWatcher = new TextWatcher() {
@@ -125,40 +111,14 @@ public class SignUpActivity extends AppCompatActivity {
         boolean hasSpecialChar = password.matches(".*[!@#$%^&*+=?\\-_()/\"\\.,<>~`;:].*");
 
         requirements.append("Password must contain:\n");
-
-        if (hasMinLength) {
-            requirements.append("✓ At least 8 characters\n");
-        } else {
-            requirements.append("✗ At least 8 characters\n");
-        }
-
-        if (hasUpperCase) {
-            requirements.append("✓ One uppercase letter\n");
-        } else {
-            requirements.append("✗ One uppercase letter\n");
-        }
-
-        if (hasLowerCase) {
-            requirements.append("✓ One lowercase letter\n");
-        } else {
-            requirements.append("✗ One lowercase letter\n");
-        }
-
-        if (hasDigit) {
-            requirements.append("✓ One number\n");
-        } else {
-            requirements.append("✗ One number\n");
-        }
-
-        if (hasSpecialChar) {
-            requirements.append("✓ One special character (!@#$%^&*...)");
-        } else {
-            requirements.append("✗ One special character (!@#$%^&*...)");
-        }
+        requirements.append(hasMinLength ? "✓" : "✗").append(" At least 8 characters\n");
+        requirements.append(hasUpperCase ? "✓" : "✗").append(" One uppercase letter\n");
+        requirements.append(hasLowerCase ? "✓" : "✗").append(" One lowercase letter\n");
+        requirements.append(hasDigit ? "✓" : "✗").append(" One number\n");
+        requirements.append(hasSpecialChar ? "✓" : "✗").append(" One special character (!@#$%^&*...)");
 
         passwordRequirementsText.setText(requirements.toString());
 
-        // Change text color based on validation
         if (hasMinLength && hasUpperCase && hasLowerCase && hasDigit && hasSpecialChar) {
             passwordRequirementsText.setTextColor(getResources().getColor(R.color.successGreen));
         } else {
@@ -183,7 +143,7 @@ public class SignUpActivity extends AppCompatActivity {
         String password = passwordEditText.getText().toString();
         String confirmPassword = confirmPasswordEditText.getText().toString();
 
-        // Validate inputs
+        // Validation
         if (TextUtils.isEmpty(fullName)) {
             fullNameEditText.setError("Full name is required");
             return;
@@ -196,12 +156,6 @@ public class SignUpActivity extends AppCompatActivity {
 
         if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             emailEditText.setError("Please enter a valid email address");
-            return;
-        }
-
-        // Check if email already exists
-        if (databaseHelper.checkEmail(email)) {
-            emailEditText.setError("Email already exists");
             return;
         }
 
@@ -225,19 +179,31 @@ public class SignUpActivity extends AppCompatActivity {
             return;
         }
 
-        // All validations passed - save user to database
-        long result = databaseHelper.addUser(fullName, email, password);
+        // Show loading
+        signUpButton.setEnabled(false);
+        signUpButton.setText("Creating Account...");
 
-        if (result != -1) {
-            Toast.makeText(this, "Account created successfully!", Toast.LENGTH_SHORT).show();
+        // Sign up with Firebase
+        firebaseHelper.signUpUser(fullName, email, password, new FirebaseHelper.AuthCallback() {
+            @Override
+            public void onSuccess(String userId) {
+                Toast.makeText(SignUpActivity.this, "Account created successfully!", Toast.LENGTH_SHORT).show();
 
-            // Navigate to timetable upload
-            Intent intent = new Intent(SignUpActivity.this, TimetableUploadActivity.class);
-            intent.putExtra("user_email", email);
-            startActivity(intent);
-            finish();
-        } else {
-            Toast.makeText(this, "Registration failed. Please try again.", Toast.LENGTH_SHORT).show();
-        }
+                // Navigate to timetable upload
+                Intent intent = new Intent(SignUpActivity.this, TimetableUploadActivity.class);
+                intent.putExtra("user_id", userId);
+                intent.putExtra("user_email", email);
+                intent.putExtra("user_name", fullName);
+                startActivity(intent);
+                finish();
+            }
+
+            @Override
+            public void onFailure(String error) {
+                Toast.makeText(SignUpActivity.this, "Sign up failed: " + error, Toast.LENGTH_LONG).show();
+                signUpButton.setEnabled(true);
+                signUpButton.setText("Create Account");
+            }
+        });
     }
 }

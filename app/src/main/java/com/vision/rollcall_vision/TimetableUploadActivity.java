@@ -5,14 +5,13 @@ import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
-import android.text.Editable;
-import android.text.TextWatcher;
+import android.util.Base64;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
@@ -25,6 +24,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +37,8 @@ public class TimetableUploadActivity extends AppCompatActivity {
     // UI Components
     private ImageView uploadImageView, previewImageView;
     private Button selectImageButton, processButton, doneButton;
-    private TextView statusText, instructionText;
+    private TextView statusText, instructionText, uploadProgressText;
+    private ProgressBar uploadProgressBar;
     private RecyclerView scheduleRecyclerView;
     private LinearLayout uploadSection, previewSection, scheduleSection;
 
@@ -48,20 +49,33 @@ public class TimetableUploadActivity extends AppCompatActivity {
     private ScheduleAdapter scheduleAdapter;
     private List<ScheduleItem> scheduleList;
 
-    // Database and File Management
-    private DatabaseHelper databaseHelper;
-    private SessionManager sessionManager;
-    private FileManager fileManager;
+    // Firebase
+    private FirebaseHelper firebaseHelper;
+    private String userId;
     private String userEmail;
-    private User currentUser;
+    private String userName;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_timetable_upload);
 
-        // Initialize database components
-        initDatabaseComponents();
+        // Initialize Firebase
+        firebaseHelper = new FirebaseHelper();
+
+        // Get user data from intent
+        userId = getIntent().getStringExtra("user_id");
+        userEmail = getIntent().getStringExtra("user_email");
+        userName = getIntent().getStringExtra("user_name");
+
+        // Validate user data
+        if (userId == null || userId.isEmpty()) {
+            Toast.makeText(this, "User session error. Returning to login.", Toast.LENGTH_LONG).show();
+            navigateToLogin();
+            return;
+        }
+
+        Log.d(TAG, "TimetableUploadActivity initialized for user: " + userName);
 
         // Initialize views
         initViews();
@@ -70,33 +84,7 @@ public class TimetableUploadActivity extends AppCompatActivity {
         setupImagePicker();
         setupRecyclerView();
         setupListeners();
-
-        // Setup modern back press handling
         setupBackPressHandler();
-
-        Log.d(TAG, "TimetableUploadActivity initialized for user: " +
-                (currentUser != null ? currentUser.getName() : "Unknown"));
-    }
-
-    private void initDatabaseComponents() {
-        databaseHelper = new DatabaseHelper(this);
-        sessionManager = new SessionManager(this);
-        fileManager = new FileManager(this);
-
-        // Get user email from intent
-        userEmail = getIntent().getStringExtra("user_email");
-        if (userEmail != null) {
-            currentUser = databaseHelper.getUserByEmail(userEmail);
-            Log.d(TAG, "User loaded from database: " + currentUser);
-        } else {
-            Log.e(TAG, "No user email provided in intent");
-        }
-
-        // Validate user
-        if (currentUser == null) {
-            Toast.makeText(this, "User session error. Returning to login.", Toast.LENGTH_LONG).show();
-            navigateToLogin();
-        }
     }
 
     private void initViews() {
@@ -111,6 +99,10 @@ public class TimetableUploadActivity extends AppCompatActivity {
         uploadSection = findViewById(R.id.uploadSection);
         previewSection = findViewById(R.id.previewSection);
         scheduleSection = findViewById(R.id.scheduleSection);
+
+        // Progress indicators
+        uploadProgressBar = findViewById(R.id.uploadProgressBar);
+        uploadProgressText = findViewById(R.id.uploadProgressText);
 
         // Initialize with upload state
         showUploadState();
@@ -139,10 +131,8 @@ public class TimetableUploadActivity extends AppCompatActivity {
     }
 
     private void setupListeners() {
-        // Select image button
         selectImageButton.setOnClickListener(v -> showImagePickerDialog());
 
-        // Process button
         processButton.setOnClickListener(v -> {
             if (selectedImageUri != null || selectedImageBitmap != null) {
                 processTimeTable();
@@ -151,18 +141,12 @@ public class TimetableUploadActivity extends AppCompatActivity {
             }
         });
 
-        // Done button
         doneButton.setOnClickListener(v -> {
-            if (currentUser != null) {
-                Toast.makeText(this, "Timetable setup complete! You can now log in.", Toast.LENGTH_SHORT).show();
-                Log.d(TAG, "User completed timetable setup: " + currentUser.getName());
-            }
-
-            // Navigate back to login page
+            Toast.makeText(this, "Timetable setup complete! You can now log in.", Toast.LENGTH_SHORT).show();
+            Log.d(TAG, "User completed timetable setup: " + userName);
             navigateToLogin();
         });
 
-        // Upload section click (alternative way to select image)
         uploadSection.setOnClickListener(v -> {
             if (uploadSection.getVisibility() == View.VISIBLE) {
                 showImagePickerDialog();
@@ -174,13 +158,11 @@ public class TimetableUploadActivity extends AppCompatActivity {
         OnBackPressedCallback onBackPressedCallback = new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                // Show confirmation dialog before leaving
                 new AlertDialog.Builder(TimetableUploadActivity.this, R.style.AlertDialogTheme)
                         .setTitle("Leave Timetable Setup?")
                         .setMessage("Are you sure you want to leave? Your progress will be lost.")
                         .setPositiveButton("Leave", (dialog, which) -> {
                             Log.d(TAG, "User confirmed leaving timetable setup");
-                            // Disable this callback and let the system handle back press
                             setEnabled(false);
                             getOnBackPressedDispatcher().onBackPressed();
                         })
@@ -192,7 +174,6 @@ public class TimetableUploadActivity extends AppCompatActivity {
             }
         };
 
-        // Add the callback to the dispatcher with lifecycle awareness
         getOnBackPressedDispatcher().addCallback(this, onBackPressedCallback);
     }
 
@@ -243,76 +224,122 @@ public class TimetableUploadActivity extends AppCompatActivity {
     }
 
     private void processTimeTable() {
-        if (currentUser == null) {
+        if (userId == null || userId.isEmpty()) {
             Toast.makeText(this, "User session error. Please try again.", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        Log.d(TAG, "Starting timetable processing for user: " + currentUser.getName());
-        statusText.setText("Processing timetable...");
+        Log.d(TAG, "Starting timetable processing for user: " + userName);
+        statusText.setText("Processing image...");
         processButton.setEnabled(false);
+        uploadProgressBar.setVisibility(View.VISIBLE);
+        uploadProgressText.setVisibility(View.VISIBLE);
+        uploadProgressText.setText("Converting image...");
 
-        // Save image to internal storage
-        String imagePath = null;
-        if (selectedImageUri != null) {
-            imagePath = fileManager.saveImageToInternalStorage(selectedImageUri, currentUser.getId());
-        } else if (selectedImageBitmap != null) {
-            imagePath = fileManager.saveImageToInternalStorage(selectedImageBitmap, currentUser.getId());
-        }
-
-        if (imagePath != null) {
-            Log.d(TAG, "Image saved to: " + imagePath);
-            // Simulate API call to your Python backend
-            simulateProcessing(currentUser.getId(), imagePath);
-        } else {
-            Log.e(TAG, "Failed to save image to internal storage");
-            Toast.makeText(this, "Failed to save image", Toast.LENGTH_SHORT).show();
-            processButton.setEnabled(true);
-        }
-    }
-
-    private void simulateProcessing(int userId, String imagePath) {
-        Log.d(TAG, "Starting simulated OCR processing...");
-
+        // Convert image to Base64 (no Firebase Storage needed)
         new Thread(() -> {
             try {
-                // Simulate processing time (3 seconds)
-                Thread.sleep(3000);
+                if (selectedImageBitmap != null) {
+                    // Compress image to reduce size
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    selectedImageBitmap.compress(Bitmap.CompressFormat.JPEG, 60, baos);
+                    byte[] imageBytes = baos.toByteArray();
+                    String base64Image = Base64.encodeToString(imageBytes, Base64.DEFAULT);
 
-                // Create mock JSON response (this will be replaced with actual Python OCR API call)
-                String mockJsonResponse = createMockJsonResponse();
+                    runOnUiThread(() -> {
+                        uploadProgressBar.setProgress(50);
+                        uploadProgressText.setText("Image converted: 50%");
+                    });
 
-                // Save timetable to database
-                long result = databaseHelper.saveTimetable(userId, imagePath, mockJsonResponse);
+                    Log.d(TAG, "Image converted to Base64 successfully");
 
+                    // Process OCR
+                    processOCR(base64Image);
+
+                } else {
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, "No image selected", Toast.LENGTH_SHORT).show();
+                        processButton.setEnabled(true);
+                        uploadProgressBar.setVisibility(View.GONE);
+                        uploadProgressText.setVisibility(View.GONE);
+                    });
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Error processing image: " + e.getMessage());
                 runOnUiThread(() -> {
-                    if (result != -1) {
-                        Log.d(TAG, "Timetable saved successfully to database with ID: " + result);
-                        parseAndDisplaySchedule(mockJsonResponse);
-                        showScheduleState();
-                        Toast.makeText(this, "Timetable processed and saved successfully!", Toast.LENGTH_SHORT).show();
-                    } else {
-                        Log.e(TAG, "Failed to save timetable to database");
-                        Toast.makeText(this, "Failed to save timetable. Please try again.", Toast.LENGTH_SHORT).show();
-                    }
+                    Toast.makeText(this, "Error processing image: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                     processButton.setEnabled(true);
-                });
-
-            } catch (InterruptedException e) {
-                Log.e(TAG, "Processing interrupted: " + e.getMessage());
-                runOnUiThread(() -> {
-                    Toast.makeText(this, "Processing interrupted", Toast.LENGTH_SHORT).show();
-                    processButton.setEnabled(true);
-                    statusText.setText("Processing failed. Please try again.");
+                    uploadProgressBar.setVisibility(View.GONE);
+                    uploadProgressText.setVisibility(View.GONE);
                 });
             }
         }).start();
     }
 
+    private void processOCR(String base64Image) {
+        runOnUiThread(() -> {
+            statusText.setText("Processing timetable with OCR...");
+            uploadProgressBar.setProgress(75);
+            uploadProgressText.setText("Extracting schedule: 75%");
+        });
+
+        // Simulate OCR processing (replace with actual Python backend call later)
+        try {
+            Thread.sleep(2000); // Simulate processing time
+
+            String mockJsonResponse = createMockJsonResponse();
+
+            runOnUiThread(() -> {
+                uploadProgressBar.setProgress(100);
+                uploadProgressText.setText("Saving to database: 100%");
+            });
+
+            // Save to Firestore with base64 image
+            firebaseHelper.saveTimetable(userId, base64Image, mockJsonResponse, new FirebaseHelper.AuthCallback() {
+                @Override
+                public void onSuccess(String id) {
+                    runOnUiThread(() -> {
+                        Log.d(TAG, "Timetable saved successfully to Firestore");
+                        uploadProgressBar.setVisibility(View.GONE);
+                        uploadProgressText.setVisibility(View.GONE);
+                        parseAndDisplaySchedule(mockJsonResponse);
+                        showScheduleState();
+                        Toast.makeText(TimetableUploadActivity.this,
+                                "Timetable processed and saved successfully!",
+                                Toast.LENGTH_SHORT).show();
+                        processButton.setEnabled(true);
+                    });
+                }
+
+                @Override
+                public void onFailure(String error) {
+                    runOnUiThread(() -> {
+                        Log.e(TAG, "Failed to save timetable: " + error);
+                        Toast.makeText(TimetableUploadActivity.this,
+                                "Failed to save timetable: " + error,
+                                Toast.LENGTH_SHORT).show();
+                        uploadProgressBar.setVisibility(View.GONE);
+                        uploadProgressText.setVisibility(View.GONE);
+                        processButton.setEnabled(true);
+                    });
+                }
+            });
+
+        } catch (InterruptedException e) {
+            Log.e(TAG, "Processing interrupted: " + e.getMessage());
+            runOnUiThread(() -> {
+                Toast.makeText(TimetableUploadActivity.this,
+                        "Processing interrupted",
+                        Toast.LENGTH_SHORT).show();
+                processButton.setEnabled(true);
+                uploadProgressBar.setVisibility(View.GONE);
+                uploadProgressText.setVisibility(View.GONE);
+            });
+        }
+    }
+
     private String createMockJsonResponse() {
-        // This simulates the JSON response from your Python OCR processing
-        // In real implementation, this will come from your Python backend
-        String mockResponse = "{\n" +
+        return "{\n" +
                 "  \"success\": true,\n" +
                 "  \"schedule\": [\n" +
                 "    {\"day\": \"Monday\", \"time\": \"09:00-10:00\", \"subject\": \"Mathematics\", \"room\": \"Room 101\", \"teacher\": \"Dr. Smith\"},\n" +
@@ -321,16 +348,11 @@ public class TimetableUploadActivity extends AppCompatActivity {
                 "    {\"day\": \"Tuesday\", \"time\": \"09:00-10:00\", \"subject\": \"English\", \"room\": \"Room 205\", \"teacher\": \"Ms. Davis\"},\n" +
                 "    {\"day\": \"Tuesday\", \"time\": \"10:00-11:00\", \"subject\": \"History\", \"room\": \"Room 301\", \"teacher\": \"Mr. Brown\"},\n" +
                 "    {\"day\": \"Wednesday\", \"time\": \"09:00-10:00\", \"subject\": \"Computer Science\", \"room\": \"Lab 3\", \"teacher\": \"Dr. Lee\"},\n" +
-                "    {\"day\": \"Wednesday\", \"time\": \"11:15-12:15\", \"subject\": \"Biology\", \"room\": \"Lab 4\", \"teacher\": \"Prof. Taylor\"},\n" +
                 "    {\"day\": \"Thursday\", \"time\": \"10:00-11:00\", \"subject\": \"Mathematics\", \"room\": \"Room 101\", \"teacher\": \"Dr. Smith\"},\n" +
                 "    {\"day\": \"Friday\", \"time\": \"09:00-10:00\", \"subject\": \"Physics\", \"room\": \"Lab 1\", \"teacher\": \"Prof. Johnson\"}\n" +
                 "  ],\n" +
-                "  \"confidence\": 0.95,\n" +
-                "  \"processing_time\": 2.3\n" +
+                "  \"confidence\": 0.95\n" +
                 "}";
-
-        Log.d(TAG, "Mock JSON response created");
-        return mockResponse;
     }
 
     private void parseAndDisplaySchedule(String jsonResponse) {
@@ -352,7 +374,6 @@ public class TimetableUploadActivity extends AppCompatActivity {
                             scheduleObj.getString("room")
                     );
 
-                    // Add teacher if available
                     if (scheduleObj.has("teacher")) {
                         item.setTeacher(scheduleObj.getString("teacher"));
                     }
@@ -362,24 +383,12 @@ public class TimetableUploadActivity extends AppCompatActivity {
 
                 scheduleAdapter.notifyDataSetChanged();
                 statusText.setText("Timetable processed successfully! Review and edit if needed.");
-
-                // Log confidence and processing time if available
-                if (jsonObject.has("confidence")) {
-                    Log.d(TAG, "OCR Confidence: " + jsonObject.getDouble("confidence"));
-                }
-                if (jsonObject.has("processing_time")) {
-                    Log.d(TAG, "Processing time: " + jsonObject.getDouble("processing_time") + " seconds");
-                }
-
                 Log.d(TAG, "Successfully parsed " + scheduleList.size() + " schedule items");
-
-            } else {
-                throw new JSONException("Processing failed on server side");
             }
 
         } catch (JSONException e) {
             Log.e(TAG, "Error parsing schedule JSON: " + e.getMessage());
-            Toast.makeText(this, "Error parsing schedule data. Please try again.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Error parsing schedule data", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -389,7 +398,6 @@ public class TimetableUploadActivity extends AppCompatActivity {
         scheduleSection.setVisibility(View.GONE);
         statusText.setText("Upload your timetable image to get started");
         instructionText.setText("Take a clear photo of your timetable or select from gallery");
-        Log.d(TAG, "Showing upload state");
     }
 
     private void showPreviewState() {
@@ -398,7 +406,6 @@ public class TimetableUploadActivity extends AppCompatActivity {
         scheduleSection.setVisibility(View.GONE);
         statusText.setText("Image selected successfully");
         instructionText.setText("Click 'Process Timetable' to extract schedule");
-        Log.d(TAG, "Showing preview state");
     }
 
     private void showScheduleState() {
@@ -406,7 +413,6 @@ public class TimetableUploadActivity extends AppCompatActivity {
         previewSection.setVisibility(View.GONE);
         scheduleSection.setVisibility(View.VISIBLE);
         instructionText.setText("Review your schedule and make edits if needed. Click 'Done' when ready.");
-        Log.d(TAG, "Showing schedule state");
     }
 
     private void navigateToLogin() {
@@ -424,19 +430,10 @@ public class TimetableUploadActivity extends AppCompatActivity {
             Bundle extras = data.getExtras();
             if (extras != null) {
                 selectedImageBitmap = (Bitmap) extras.get("data");
-                selectedImageUri = null; // Clear URI since we're using bitmap
+                selectedImageUri = null;
                 Log.d(TAG, "Camera image captured successfully");
                 showImagePreview();
-            } else {
-                Log.e(TAG, "Camera result extras are null");
-                Toast.makeText(this, "Failed to capture image", Toast.LENGTH_SHORT).show();
             }
         }
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        Log.d(TAG, "TimetableUploadActivity destroyed");
     }
 }

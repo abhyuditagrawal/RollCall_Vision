@@ -2,19 +2,24 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Camera Feature -->
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
 
+    <!-- Storage Permissions -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
+
+    <!-- Camera Permission -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+
+    <!-- Firebase/Network Permissions -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    
-    
-    
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -23,34 +28,44 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.RollCall_Vision">
-        <activity
-            android:name=".TimetableUploadActivity"
-            android:exported="false"
-            android:theme="@style/Theme.RollCall_Vision" />
-        <!-- Splash Activity - This should be the launcher activity -->
+        android:theme="@style/Theme.RollCall_Vision"
+        android:usesCleartextTraffic="true">
+
+        <!-- Splash Activity - Launcher -->
         <activity
             android:name=".SplashActivity"
             android:exported="true"
             android:theme="@style/Theme.RollCall_Vision.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity> <!-- Sign Up Activity -->
-        <activity
-            android:name=".SignUpActivity"
-            android:exported="false"
-            android:theme="@style/Theme.RollCall_Vision" /> <!-- Login Activity (renamed from MainActivity for clarity) -->
+        </activity>
+
+        <!-- Login Activity -->
         <activity
             android:name=".LoginActivity"
             android:exported="false"
-            android:theme="@style/Theme.RollCall_Vision" /> <!-- Main Activity (after login) -->
+            android:theme="@style/Theme.RollCall_Vision" />
+
+        <!-- Sign Up Activity -->
+        <activity
+            android:name=".SignUpActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RollCall_Vision" />
+
+        <!-- Timetable Upload Activity -->
+        <activity
+            android:name=".TimetableUploadActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RollCall_Vision" />
+
+        <!-- Main Activity (Dashboard) -->
         <activity
             android:name=".MainActivity"
             android:exported="false"
             android:theme="@style/Theme.RollCall_Vision" />
+
     </application>
 
 </manifest>

@@ -3,8 +3,10 @@ package com.vision.rollcall_vision;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.util.Log;
 
 public class SessionManager {
+    private static final String TAG = "SessionManager";
     private SharedPreferences sharedPreferences;
     private SharedPreferences.Editor editor;
     private Context context;
@@ -21,34 +23,72 @@ public class SessionManager {
         editor = sharedPreferences.edit();
     }
 
-    public void createSession(User user) {
+    /**
+     * Create login session
+     */
+    public void createSession(String userId, String userName, String userEmail) {
         editor.putBoolean(IS_LOGGED_IN, true);
-        editor.putInt(KEY_USER_ID, user.getId());
-        editor.putString(KEY_USER_NAME, user.getName());
-        editor.putString(KEY_USER_EMAIL, user.getEmail());
+        editor.putString(KEY_USER_ID, userId);
+        editor.putString(KEY_USER_NAME, userName);
+        editor.putString(KEY_USER_EMAIL, userEmail);
         editor.apply();
+        Log.d(TAG, "Session created for user: " + userName);
     }
 
+    /**
+     * Check if user is logged in
+     */
     public boolean isLoggedIn() {
         return sharedPreferences.getBoolean(IS_LOGGED_IN, false);
     }
 
+    /**
+     * Get current user ID
+     */
+    public String getUserId() {
+        return sharedPreferences.getString(KEY_USER_ID, null);
+    }
+
+    /**
+     * Get current user name
+     */
+    public String getUserName() {
+        return sharedPreferences.getString(KEY_USER_NAME, "");
+    }
+
+    /**
+     * Get current user email
+     */
+    public String getUserEmail() {
+        return sharedPreferences.getString(KEY_USER_EMAIL, "");
+    }
+
+    /**
+     * Get current user as User object
+     */
     public User getCurrentUser() {
         if (isLoggedIn()) {
             User user = new User();
-            user.setId(sharedPreferences.getInt(KEY_USER_ID, -1));
-            user.setName(sharedPreferences.getString(KEY_USER_NAME, ""));
-            user.setEmail(sharedPreferences.getString(KEY_USER_EMAIL, ""));
+            user.setId(getUserId());
+            user.setName(getUserName());
+            user.setEmail(getUserEmail());
             return user;
         }
         return null;
     }
 
+    /**
+     * Logout user and clear session
+     */
     public void logout() {
         editor.clear();
         editor.apply();
+        Log.d(TAG, "User session cleared");
     }
 
+    /**
+     * Check login status and redirect to login if not logged in
+     */
     public void checkLoginStatus() {
         if (!isLoggedIn()) {
             Intent intent = new Intent(context, LoginActivity.class);
