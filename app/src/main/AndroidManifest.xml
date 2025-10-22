@@ -2,23 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Camera Feature -->
+    <!-- Permissions -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"
+        android:minSdkVersion="33" />
+
+    <!-- Camera feature (optional) -->
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
-
-    <!-- Storage Permissions -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-
-    <!-- Camera Permission -->
-    <uses-permission android:name="android.permission.CAMERA"/>
-
-    <!-- Firebase/Network Permissions -->
-    <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
 
     <application
         android:allowBackup="true"
@@ -29,18 +24,19 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.RollCall_Vision"
-        android:usesCleartextTraffic="true">
+        tools:targetApi="31">
 
-        <!-- Splash Activity - Launcher -->
+        <!-- Splash Activity (LAUNCHER) -->
         <activity
             android:name=".SplashActivity"
             android:exported="true"
-            android:theme="@style/Theme.RollCall_Vision.Splash">
+            android:theme="@style/Theme.RollCall_Vision">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
 
         <!-- Login Activity -->
         <activity
@@ -54,15 +50,33 @@
             android:exported="false"
             android:theme="@style/Theme.RollCall_Vision" />
 
+        <!-- Main Activity -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RollCall_Vision" />
+
         <!-- Timetable Upload Activity -->
         <activity
             android:name=".TimetableUploadActivity"
             android:exported="false"
             android:theme="@style/Theme.RollCall_Vision" />
 
-        <!-- Main Activity (Dashboard) -->
+        <!-- NEW: Roster Upload Activity -->
         <activity
-            android:name=".MainActivity"
+            android:name=".RosterUploadActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RollCall_Vision" />
+
+        <!-- NEW: Attendance Camera Activity -->
+        <activity
+            android:name=".AttendanceCameraActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RollCall_Vision" />
+
+        <!-- NEW: Attendance Result Activity -->
+        <activity
+            android:name=".AttendanceResultActivity"
             android:exported="false"
             android:theme="@style/Theme.RollCall_Vision" />
 

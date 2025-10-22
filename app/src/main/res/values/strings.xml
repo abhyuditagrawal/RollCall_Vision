@@ -1,45 +1,125 @@
 <resources>
-    <string name="app_name">RollCall_Vision</string>
-    <!-- Strings used for fragments for navigation -->
+    <string name="app_name">RollCall Vision</string>
+    <string name="action_settings">Settings</string>
     <string name="first_fragment_label">First Fragment</string>
     <string name="second_fragment_label">Second Fragment</string>
+    <string name="hello_first_fragment">Hello first fragment</string>
+    <string name="hello_second_fragment">Hello second fragment. Arg: %1$s</string>
     <string name="next">Next</string>
     <string name="previous">Previous</string>
 
-    <string name="lorem_ipsum">
-        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam in scelerisque sem. Mauris
-        volutpat, dolor id interdum ullamcorper, risus dolor egestas lectus, sit amet mattis purus
-        dui nec risus. Maecenas non sodales nisi, vel dictum dolor. Class aptent taciti sociosqu ad
-        litora torquent per conubia nostra, per inceptos himenaeos. Suspendisse blandit eleifend
-        diam, vel rutrum tellus vulputate quis. Aliquam eget libero aliquet, imperdiet nisl a,
-        ornare ex. Sed rhoncus est ut libero porta lobortis. Fusce in dictum tellus.\n\n
-        Suspendisse interdum ornare ante. Aliquam nec cursus lorem. Morbi id magna felis. Vivamus
-        egestas, est a condimentum egestas, turpis nisl iaculis ipsum, in dictum tellus dolor sed
-        neque. Morbi tellus erat, dapibus ut sem a, iaculis tincidunt dui. Interdum et malesuada
-        fames ac ante ipsum primis in faucibus. Curabitur et eros porttitor, ultricies urna vitae,
-        molestie nibh. Phasellus at commodo eros, non aliquet metus. Sed maximus nisl nec dolor
-        bibendum, vel congue leo egestas.\n\n
-        Sed interdum tortor nibh, in sagittis risus mollis quis. Curabitur mi odio, condimentum sit
-        amet auctor at, mollis non turpis. Nullam pretium libero vestibulum, finibus orci vel,
-        molestie quam. Fusce blandit tincidunt nulla, quis sollicitudin libero facilisis et. Integer
-        interdum nunc ligula, et fermentum metus hendrerit id. Vestibulum lectus felis, dictum at
-        lacinia sit amet, tristique id quam. Cras eu consequat dui. Suspendisse sodales nunc ligula,
-        in lobortis sem porta sed. Integer id ultrices magna, in luctus elit. Sed a pellentesque
-        est.\n\n
-        Aenean nunc velit, lacinia sed dolor sed, ultrices viverra nulla. Etiam a venenatis nibh.
-        Morbi laoreet, tortor sed facilisis varius, nibh orci rhoncus nulla, id elementum leo dui
-        non lorem. Nam mollis ipsum quis auctor varius. Quisque elementum eu libero sed commodo. In
-        eros nisl, imperdiet vel imperdiet et, scelerisque a mauris. Pellentesque varius ex nunc,
-        quis imperdiet eros placerat ac. Duis finibus orci et est auctor tincidunt. Sed non viverra
-        ipsum. Nunc quis augue egestas, cursus lorem at, molestie sem. Morbi a consectetur ipsum, a
-        placerat diam. Etiam vulputate dignissim convallis. Integer faucibus mauris sit amet finibus
-        convallis.\n\n
-        Phasellus in aliquet mi. Pellentesque habitant morbi tristique senectus et netus et
-        malesuada fames ac turpis egestas. In volutpat arcu ut felis sagittis, in finibus massa
-        gravida. Pellentesque id tellus orci. Integer dictum, lorem sed efficitur ullamcorper,
-        libero justo consectetur ipsum, in mollis nisl ex sed nisl. Donec maximus ullamcorper
-        sodales. Praesent bibendum rhoncus tellus nec feugiat. In a ornare nulla. Donec rhoncus
-        libero vel nunc consequat, quis tincidunt nisl eleifend. Cras bibendum enim a justo luctus
-        vestibulum. Fusce dictum libero quis erat maximus, vitae volutpat diam dignissim.
-    </string>
+    <!-- Login/Signup Screen -->
+    <string name="login_title">Login</string>
+    <string name="signup_title">Sign Up</string>
+    <string name="email_hint">Email</string>
+    <string name="password_hint">Password</string>
+    <string name="name_hint">Full Name</string>
+    <string name="confirm_password_hint">Confirm Password</string>
+    <string name="login_button">Login</string>
+    <string name="signup_button">Sign Up</string>
+    <string name="forgot_password">Forgot Password?</string>
+    <string name="no_account">Don\'t have an account? Sign up</string>
+    <string name="have_account">Already have an account? Login</string>
+
+    <!-- Dashboard -->
+    <string name="welcome">Welcome back!</string>
+    <string name="timetable">Timetable</string>
+    <string name="attendance">Attendance</string>
+    <string name="settings">Settings</string>
+    <string name="logout">Logout</string>
+
+    <!-- Timetable Upload -->
+    <string name="upload_timetable">Upload Timetable</string>
+    <string name="upload_image">Upload Image</string>
+    <string name="take_picture">Take Picture</string>
+    <string name="upload_from_gallery">Upload from Gallery</string>
+    <string name="processing">Processing…</string>
+    <string name="upload_progress">Uploading: %d%%</string>
+    <string name="schedule_extracted">Schedule Extracted</string>
+    <string name="no_schedule">No Schedule Found</string>
+    <string name="course_name">Course Name</string>
+    <string name="time_slot">Time Slot</string>
+    <string name="room">Room</string>
+    <string name="instructor">Instructor</string>
+
+    <!-- Validation Messages -->
+    <string name="error_empty_email">Email cannot be empty</string>
+    <string name="error_invalid_email">Please enter a valid email</string>
+    <string name="error_empty_password">Password cannot be empty</string>
+    <string name="error_short_password">Password must be at least 6 characters</string>
+    <string name="error_password_mismatch">Passwords do not match</string>
+    <string name="error_empty_name">Name cannot be empty</string>
+
+    <!-- Success Messages -->
+    <string name="login_success">Login successful!</string>
+    <string name="signup_success">Account created successfully!</string>
+    <string name="logout_success">Logged out successfully</string>
+    <string name="upload_success">Timetable uploaded successfully!</string>
+
+    <!-- Error Messages -->
+    <string name="login_failed">Login failed</string>
+    <string name="signup_failed">Sign up failed</string>
+    <string name="network_error">Network error. Please check your connection.</string>
+    <string name="generic_error">Something went wrong. Please try again.</string>
+
+    <!-- Dialog Messages -->
+    <string name="delete_account_title">Delete Account?</string>
+    <string name="delete_account_message">Are you sure you want to delete your account? This action cannot be undone.</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+
+    <!-- Loading -->
+    <string name="please_wait">Please wait…</string>
+    <string name="loading">Loading…</string>
+
+    <!-- NEW: Attendance Strings -->
+    <string name="roster_upload">Upload Roster</string>
+    <string name="roster_title">Roster</string>
+    <string name="column_mapping">Column Mapping</string>
+    <string name="mapping_instruction">Specify the corresponding columns in the Excel file.</string>
+    <string name="upload_excel">Upload Excel File</string>
+    <string name="no_file_selected">No file selected</string>
+    <string name="continue_btn">Continue</string>
+    <string name="expected_format">Expected Format:</string>
+    <string name="column_a_id">• Column A: Student ID</string>
+    <string name="column_b_name">• Column B: Full Name</string>
+    <string name="students_loaded">✓ %d students loaded</string>
+    <string name="roster_loaded_success">Roster loaded successfully!</string>
+    <string name="error_reading_excel">Error reading Excel file: %s</string>
+
+    <!-- Camera/Photo -->
+    <string name="take_photo">Take Photo</string>
+    <string name="photo_library">Photo Library</string>
+    <string name="take_a_picture">Take a picture</string>
+    <string name="camera_not_available">Camera not available</string>
+    <string name="error_loading_image">Error loading image</string>
+    <string name="error_processing_image">Error processing image</string>
+
+    <!-- Attendance Results -->
+    <string name="students_detected">%d students detected</string>
+    <string name="students_detected_zero">0 students detected</string>
+    <string name="match">Match</string>
+    <string name="mismatch">Mismatch</string>
+    <string name="retake_photo">Retake Photo</string>
+    <string name="save_attendance">Save Attendance</string>
+    <string name="attendance_saved">Attendance saved successfully!</string>
+    <string name="failed_to_save">Failed to save: %s</string>
+
+    <!-- Discrepancy Dialog -->
+    <string name="discrepancy_title">Discrepancy</string>
+    <string name="discrepancy_message">Students detected: %1$d\nStudents marked: %2$d\n\nThe number of detected students does not match the number of students marked in the attendance sheet.</string>
+    <string name="save_attendance_title">Save Attendance?</string>
+    <string name="save_mismatch_message">There is a discrepancy between detected and expected students. Do you still want to save this session?</string>
+    <string name="save_anyway">Save Anyway</string>
+
+    <!-- App Info -->
+    <string name="app_version">Version 1.0</string>
+    <string name="rollcall_vision">RollCall Vision</string>
+    <string name="app_info">RollCall Vision v1.0\nAttendance Management System</string>
+
+    <string name="lorem_ipsum">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam in scelerisque sem.</string>
+
 </resources>

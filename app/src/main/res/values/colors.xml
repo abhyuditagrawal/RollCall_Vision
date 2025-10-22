@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Previous colors -->
+    <!-- Previous/Standard colors -->
     <color name="purple_200">#FFBB86FC</color>
     <color name="purple_500">#FF6200EE</color>
     <color name="purple_700">#FF3700B3</color>
@@ -9,7 +9,7 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- RollCall Vision Theme Colors -->
+    <!-- RollCall Vision Theme Colors (YOUR ORIGINAL) -->
     <color name="darkBackground">#1A1D29</color>
     <color name="inputBackground">#2A2D3A</color>
     <color name="primaryBlue">#4F7DF3</color>
@@ -19,8 +19,16 @@
     <color name="errorRed">#EF4444</color>
     <color name="requirementsBackground">#232632</color>
 
-    <!-- Splash Screen Colors -->
+    <!-- Splash Screen Colors (YOUR ORIGINAL) -->
     <color name="splashIconBackground">#2A2D3A</color>
     <color name="progressBackground">#3A3D4A</color>
     <color name="progressBlueEnd">#6B8EF7</color>
+
+    <!-- NEW: Attendance Feature Colors -->
+    <color name="cardBackground">#1E1E1E</color>
+    <color name="successGreenLight">#1B5E20</color>
+    <color name="errorRedLight">#B71C1C</color>
+    <color name="warningYellow">#FFC107</color>
+    <color name="primaryBlueDark">#3A5CC8</color>
+    <color name="accentGreen">#50C878</color>
 </resources>

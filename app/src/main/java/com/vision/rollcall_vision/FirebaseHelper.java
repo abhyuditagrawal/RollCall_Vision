@@ -13,7 +13,9 @@ import com.google.firebase.storage.FirebaseStorage;
 import com.google.firebase.storage.StorageReference;
 import com.google.firebase.storage.UploadTask;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class FirebaseHelper {
@@ -26,6 +28,7 @@ public class FirebaseHelper {
     // Firestore Collections
     private static final String USERS_COLLECTION = "users";
     private static final String TIMETABLES_COLLECTION = "timetables";
+    private static final String ATTENDANCE_COLLECTION = "attendance_sessions";
 
     public FirebaseHelper() {
         mAuth = FirebaseAuth.getInstance();
@@ -384,5 +387,116 @@ public class FirebaseHelper {
                     Log.e(TAG, "Error deleting timetable data: " + e.getMessage());
                     callback.onFailure(e.getMessage());
                 });
+    }
+
+    // ==================== ATTENDANCE SESSIONS ====================
+
+    /**
+     * Save attendance session to Firestore
+     */
+    public void saveAttendanceSession(AttendanceSession session, AuthCallback callback) {
+        Log.d(TAG, "Saving attendance session for user: " + session.getUserId());
+
+        Map<String, Object> sessionData = new HashMap<>();
+        sessionData.put("userId", session.getUserId());
+        sessionData.put("userName", session.getUserName());
+        sessionData.put("timestamp", session.getTimestamp());
+        sessionData.put("totalStudents", session.getTotalStudents());
+        sessionData.put("detectedCount", session.getDetectedCount());
+        sessionData.put("isMatch", session.isMatch());
+        sessionData.put("imageBase64", session.getImageBase64());
+
+        // Convert student list to map
+        List<Map<String, Object>> studentListData = new ArrayList<>();
+        if (session.getStudentList() != null) {
+            for (Student student : session.getStudentList()) {
+                Map<String, Object> studentMap = new HashMap<>();
+                studentMap.put("studentId", student.getStudentId());
+                studentMap.put("name", student.getName());
+                studentMap.put("isPresent", student.isPresent());
+                studentListData.add(studentMap);
+            }
+        }
+        sessionData.put("studentList", studentListData);
+
+        db.collection(ATTENDANCE_COLLECTION)
+                .add(sessionData)
+                .addOnSuccessListener(documentReference -> {
+                    String sessionId = documentReference.getId();
+                    Log.d(TAG, "Attendance session saved with ID: " + sessionId);
+                    callback.onSuccess(sessionId);
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error saving attendance session: " + e.getMessage());
+                    callback.onFailure(e.getMessage());
+                });
+    }
+
+    /**
+     * Get all attendance sessions for a user
+     */
+    public void getAttendanceSessions(String userId, AttendanceListCallback callback) {
+        Log.d(TAG, "Fetching attendance sessions for user: " + userId);
+
+        db.collection(ATTENDANCE_COLLECTION)
+                .whereEqualTo("userId", userId)
+                .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    List<AttendanceSession> sessions = new ArrayList<>();
+
+                    for (DocumentSnapshot document : queryDocumentSnapshots) {
+                        AttendanceSession session = new AttendanceSession();
+                        session.setSessionId(document.getId());
+                        session.setUserId(document.getString("userId"));
+                        session.setUserName(document.getString("userName"));
+
+                        Long timestamp = document.getLong("timestamp");
+                        session.setTimestamp(timestamp != null ? timestamp : 0L);
+
+                        Long totalStudents = document.getLong("totalStudents");
+                        session.setTotalStudents(totalStudents != null ? totalStudents.intValue() : 0);
+
+                        Long detectedCount = document.getLong("detectedCount");
+                        session.setDetectedCount(detectedCount != null ? detectedCount.intValue() : 0);
+
+                        Boolean isMatch = document.getBoolean("isMatch");
+                        session.setMatch(isMatch != null ? isMatch : false);
+
+                        session.setImageBase64(document.getString("imageBase64"));
+
+                        // Parse student list
+                        List<Map<String, Object>> studentListData = (List<Map<String, Object>>) document.get("studentList");
+                        if (studentListData != null) {
+                            List<Student> studentList = new ArrayList<>();
+                            for (Map<String, Object> studentMap : studentListData) {
+                                Student student = new Student();
+                                student.setStudentId((String) studentMap.get("studentId"));
+                                student.setName((String) studentMap.get("name"));
+                                Boolean present = (Boolean) studentMap.get("isPresent");
+                                student.setPresent(present != null ? present : false);
+                                studentList.add(student);
+                            }
+                            session.setStudentList(studentList);
+                        }
+
+                        sessions.add(session);
+                    }
+
+                    Log.d(TAG, "Retrieved " + sessions.size() + " attendance sessions");
+                    callback.onSuccess(sessions);
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error fetching attendance sessions: " + e.getMessage());
+                    callback.onFailure(e.getMessage());
+                });
+    }
+
+    /**
+     * Callback for attendance list operations
+     */
+    public interface AttendanceListCallback {
+        void onSuccess(List<AttendanceSession> sessions);
+        void onFailure(String error);
     }
 }

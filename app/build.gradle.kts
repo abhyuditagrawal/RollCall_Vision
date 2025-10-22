@@ -5,14 +5,15 @@ plugins {
 
 android {
     namespace = "com.vision.rollcall_vision"
-    compileSdk = 36
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.vision.rollcall_vision"
-        minSdk = 24
-        targetSdk = 36
+        minSdk = 26
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -25,47 +26,45 @@ android {
             )
         }
     }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-
     buildFeatures {
         viewBinding = true
     }
 }
 
 dependencies {
-    // Existing dependencies
+    // AndroidX Core Libraries
     implementation(libs.appcompat)
     implementation(libs.material)
-    implementation(libs.activity)
     implementation(libs.constraintlayout)
     implementation(libs.navigation.fragment)
     implementation(libs.navigation.ui)
+    implementation(libs.activity)
+
+    implementation("androidx.core:core-splashscreen:1.0.1")
+
+    // Firebase
+    implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-storage")
+    implementation("com.google.firebase:firebase-analytics")
+
+    // Apache POI for Excel Reading
+    implementation("org.apache.poi:poi:5.2.3")
+    implementation("org.apache.poi:poi-ooxml:5.2.3")
+
+    // RecyclerView
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
+
+    // CardView
+    implementation("androidx.cardview:cardview:1.0.0")
+
+    // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
-
-    // Your custom dependencies
-    implementation("com.google.android.material:material:1.9.0")
-    implementation("androidx.core:core-splashscreen:1.0.1")
-
-    // ↓↓↓ ADD ALL FIREBASE DEPENDENCIES BELOW ↓↓↓
-
-    // Firebase BoM (Bill of Materials) - manages all Firebase library versions
-    implementation(platform("com.google.firebase:firebase-bom:32.7.0"))
-
-    // Firebase Authentication - for sign up and login
-    implementation("com.google.firebase:firebase-auth")
-
-    // Cloud Firestore - for database (user data, timetables, attendance)
-    implementation("com.google.firebase:firebase-firestore")
-
-    // Firebase Storage - for storing timetable images
-    implementation("com.google.firebase:firebase-storage")
-
-    // Firebase Analytics - optional but recommended for tracking
-    implementation("com.google.firebase:firebase-analytics")
 }

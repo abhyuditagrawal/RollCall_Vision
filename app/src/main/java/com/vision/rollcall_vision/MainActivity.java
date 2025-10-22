@@ -123,10 +123,13 @@ public class MainActivity extends AppCompatActivity {
             });
         });
 
-        // Attendance card
+        // Attendance card - NOW NAVIGATES TO ROSTER UPLOAD
         attendanceCard.setOnClickListener(v -> {
-            Toast.makeText(this, "Attendance feature coming soon!", Toast.LENGTH_SHORT).show();
-            // TODO: Navigate to attendance activity
+            Intent intent = new Intent(MainActivity.this, RosterUploadActivity.class);
+            intent.putExtra("user_id", currentUser.getId());
+            intent.putExtra("user_name", currentUser.getName());
+            intent.putExtra("user_email", currentUser.getEmail());
+            startActivity(intent);
         });
 
         // Settings card - NOW OPENS SETTINGS DIALOG
