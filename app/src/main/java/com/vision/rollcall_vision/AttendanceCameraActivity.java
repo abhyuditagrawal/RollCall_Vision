@@ -43,11 +43,14 @@ public class AttendanceCameraActivity extends AppCompatActivity {
 
         // Get student list from intent
         studentList = getIntent().getParcelableArrayListExtra("student_list");
+
         if (studentList == null || studentList.isEmpty()) {
             Toast.makeText(this, "No students loaded", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
+
+
 
         // Initialize views
         takePhotoButton = findViewById(R.id.takePhotoButton);

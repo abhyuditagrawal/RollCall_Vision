@@ -82,7 +82,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         attendanceCard.setOnClickListener(v -> {
-            Intent intent = new Intent(MainActivity.this, AttendanceCameraActivity.class);
+            Intent intent = new Intent(MainActivity.this, LectureSelectionActivity.class);
             startActivity(intent);
         });
 
