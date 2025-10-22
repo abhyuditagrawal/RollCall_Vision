@@ -37,7 +37,6 @@
             </intent-filter>
         </activity>
 
-
         <!-- Login Activity -->
         <activity
             android:name=".LoginActivity"
@@ -62,23 +61,69 @@
             android:exported="false"
             android:theme="@style/Theme.RollCall_Vision" />
 
-        <!-- NEW: Roster Upload Activity -->
+        <!-- ✨ NEW: Manual Timetable Activity -->
+        <activity
+            android:name=".ManualTimetableActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.RollCall_Vision" />
+
+        <activity
+            android:name=".AttendanceReviewActivity"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
+
+
+        <!-- Roster Upload Activity -->
         <activity
             android:name=".RosterUploadActivity"
             android:exported="false"
             android:theme="@style/Theme.RollCall_Vision" />
 
-        <!-- NEW: Attendance Camera Activity -->
+        <!-- Attendance Camera Activity -->
         <activity
             android:name=".AttendanceCameraActivity"
             android:exported="false"
             android:theme="@style/Theme.RollCall_Vision" />
 
-        <!-- NEW: Attendance Result Activity -->
+        <!-- Attendance Result Activity -->
         <activity
             android:name=".AttendanceResultActivity"
             android:exported="false"
             android:theme="@style/Theme.RollCall_Vision" />
+
+        <!-- Attendance History Activity -->
+        <activity
+            android:name=".AttendanceHistoryActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RollCall_Vision" />
+        <activity
+            android:name=".ViewTimetableActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RollCall_Vision" />
+
+        <!-- Session Detail Activity -->
+        <activity
+            android:name=".SessionDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RollCall_Vision" />
+
+        <!-- Lecture Selection Activity -->
+        <activity
+            android:name=".LectureSelectionActivity"
+            android:exported="false"
+            android:theme="@style/Theme.RollCall_Vision" />
+
+        <!-- FileProvider for sharing Excel files -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 

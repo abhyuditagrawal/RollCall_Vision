@@ -84,12 +84,16 @@
                 <Button
                     android:id="@+id/logoutButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:background="@drawable/logout_button_background"
+                    android:layout_height="wrap_content"
                     android:text="Logout"
-                    android:textColor="@color/white"
                     android:textSize="12sp"
-                    android:padding="8dp" />
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp"
+                    android:background="@drawable/button_background"
+                    android:textColor="@color/white" />
+
 
             </LinearLayout>
 
@@ -252,15 +256,19 @@
 
                 </androidx.cardview.widget.CardView>
 
-                <!-- Quick Stats Card -->
+                <!-- ✨ NEW: Attendance History Card (Replaces 85% display) -->
                 <androidx.cardview.widget.CardView
+                    android:id="@+id/attendanceHistoryCard"
                     android:layout_width="0dp"
                     android:layout_height="120dp"
                     android:layout_weight="1"
                     android:layout_marginStart="8dp"
                     app:cardCornerRadius="12dp"
                     app:cardElevation="6dp"
-                    app:cardBackgroundColor="@color/inputBackground">
+                    app:cardBackgroundColor="@color/primaryBlue"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -269,20 +277,20 @@
                         android:orientation="vertical"
                         android:padding="16dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="85%"
-                            android:textColor="@color/successGreen"
-                            android:textSize="24sp"
-                            android:textStyle="bold" />
+                        <ImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_marginBottom="8dp"
+                            android:src="@drawable/ic_history"
+                            app:tint="@color/white" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Attendance"
-                            android:textColor="@color/hintColor"
-                            android:textSize="12sp"
+                            android:text="History"
+                            android:textColor="@color/white"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
                             android:textAlignment="center" />
 
                     </LinearLayout>

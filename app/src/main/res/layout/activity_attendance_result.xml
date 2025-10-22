@@ -85,7 +85,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:background="@drawable/button_background"
-            android:text="Save Attendance"
+            android:text="Continue"
             android:textColor="@color/white"
             android:textSize="16sp"
             android:textStyle="bold" />

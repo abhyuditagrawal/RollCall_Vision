@@ -3,11 +3,11 @@ package com.vision.rollcall_vision;
 import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
-import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
 
 public class LoginActivity extends AppCompatActivity {
@@ -17,7 +17,7 @@ public class LoginActivity extends AppCompatActivity {
     private TextView forgotPasswordText, signUpText;
 
     // Firebase and session management
-    private FirebaseHelper firebaseHelper;  // Changed from DatabaseHelper
+    private FirebaseHelper firebaseHelper;
     private SessionManager sessionManager;
 
     @Override
@@ -76,37 +76,26 @@ public class LoginActivity extends AppCompatActivity {
         loginButton.setEnabled(false);
         loginButton.setText("Logging in...");
 
-        // Login with Firebase
-        firebaseHelper.loginUser(email, password, new FirebaseHelper.AuthCallback() {
+        // ✅ FIXED: Changed to login() and OnAuthCompleteListener
+        firebaseHelper.login(email, password, new FirebaseHelper.OnAuthCompleteListener() {
             @Override
             public void onSuccess(String userId) {
                 // Get user data from Firestore
-                firebaseHelper.getUserData(userId, new FirebaseHelper.DataCallback() {
+                firebaseHelper.getUserData(userId, new FirebaseHelper.OnUserDataListener() {
                     @Override
-                    public void onSuccess(com.google.firebase.firestore.DocumentSnapshot document) {
-                        if (document.exists()) {
-                            String userName = document.getString("name");
-                            String userEmail = document.getString("email");
+                    public void onDataLoaded(String name, String email) {
+                        // Create local session
+                        sessionManager.createSession(userId, name, email);
 
-                            // Create local session
-                            sessionManager.createSession(userId, userName, userEmail);
+                        Toast.makeText(LoginActivity.this,
+                                "Welcome back, " + name + "!",
+                                Toast.LENGTH_SHORT).show();
 
-                            Toast.makeText(LoginActivity.this,
-                                    "Welcome back, " + userName + "!",
-                                    Toast.LENGTH_SHORT).show();
-
-                            navigateToMainApp();
-                        } else {
-                            Toast.makeText(LoginActivity.this,
-                                    "User data not found",
-                                    Toast.LENGTH_SHORT).show();
-                            loginButton.setEnabled(true);
-                            loginButton.setText("Login");
-                        }
+                        navigateToMainApp();
                     }
 
                     @Override
-                    public void onFailure(String error) {
+                    public void onError(String error) {
                         Toast.makeText(LoginActivity.this,
                                 "Error loading user data: " + error,
                                 Toast.LENGTH_SHORT).show();

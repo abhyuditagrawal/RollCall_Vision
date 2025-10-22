@@ -1,6 +1,8 @@
 package com.vision.rollcall_vision;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
@@ -14,16 +16,20 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -32,11 +38,10 @@ import java.util.List;
 public class TimetableUploadActivity extends AppCompatActivity {
 
     private static final String TAG = "TimetableUploadActivity";
-    private static final int CAMERA_REQUEST_CODE = 100;
 
     // UI Components
     private ImageView uploadImageView, previewImageView;
-    private Button selectImageButton, processButton, doneButton;
+    private Button selectImageButton, processButton, doneButton, manualEntryButton;
     private TextView statusText, instructionText, uploadProgressText;
     private ProgressBar uploadProgressBar;
     private RecyclerView scheduleRecyclerView;
@@ -44,6 +49,8 @@ public class TimetableUploadActivity extends AppCompatActivity {
 
     // Data Components
     private ActivityResultLauncher<String> imagePickerLauncher;
+    private ActivityResultLauncher<Void> cameraLauncher;
+    private ActivityResultLauncher<String> cameraPermissionLauncher;
     private Uri selectedImageUri;
     private Bitmap selectedImageBitmap;
     private ScheduleAdapter scheduleAdapter;
@@ -82,6 +89,8 @@ public class TimetableUploadActivity extends AppCompatActivity {
 
         // Setup components
         setupImagePicker();
+        setupCameraLauncher();
+        setupPermissionLauncher();
         setupRecyclerView();
         setupListeners();
         setupBackPressHandler();
@@ -93,6 +102,7 @@ public class TimetableUploadActivity extends AppCompatActivity {
         selectImageButton = findViewById(R.id.selectImageButton);
         processButton = findViewById(R.id.processButton);
         doneButton = findViewById(R.id.doneButton);
+        manualEntryButton = findViewById(R.id.manualEntryButton);
         statusText = findViewById(R.id.statusText);
         instructionText = findViewById(R.id.instructionText);
         scheduleRecyclerView = findViewById(R.id.scheduleRecyclerView);
@@ -123,6 +133,37 @@ public class TimetableUploadActivity extends AppCompatActivity {
         );
     }
 
+    private void setupCameraLauncher() {
+        cameraLauncher = registerForActivityResult(
+                new ActivityResultContracts.TakePicturePreview(),
+                result -> {
+                    if (result != null) {
+                        selectedImageBitmap = result;
+                        selectedImageUri = null;
+                        Log.d(TAG, "Camera image captured successfully");
+                        showImagePreview();
+                    } else {
+                        Log.d(TAG, "No image captured from camera");
+                    }
+                }
+        );
+    }
+
+    private void setupPermissionLauncher() {
+        cameraPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                isGranted -> {
+                    if (isGranted) {
+                        Log.d(TAG, "Camera permission granted");
+                        openCamera();
+                    } else {
+                        Log.d(TAG, "Camera permission denied");
+                        Toast.makeText(this, "Camera permission is required to take photos", Toast.LENGTH_LONG).show();
+                    }
+                }
+        );
+    }
+
     private void setupRecyclerView() {
         scheduleList = new ArrayList<>();
         scheduleAdapter = new ScheduleAdapter(scheduleList);
@@ -142,9 +183,54 @@ public class TimetableUploadActivity extends AppCompatActivity {
         });
 
         doneButton.setOnClickListener(v -> {
-            Toast.makeText(this, "Timetable setup complete! You can now log in.", Toast.LENGTH_SHORT).show();
-            Log.d(TAG, "User completed timetable setup: " + userName);
-            navigateToLogin();
+            // Save schedule to local database
+            if (scheduleList != null && !scheduleList.isEmpty()) {
+                DatabaseHelper dbHelper = new DatabaseHelper(this);
+                dbHelper.saveScheduleItems(scheduleList);
+                Log.d(TAG, "Schedule saved to local database: " + scheduleList.size() + " items");
+
+                // ✨ FIXED: Show saving toast first
+                Toast.makeText(this, "Saving timetable...", Toast.LENGTH_SHORT).show();
+
+                // Disable button to prevent double-click
+                doneButton.setEnabled(false);
+
+                // Save to cloud (async)
+                firebaseHelper.saveTimetableToCloud(userId, scheduleList,
+                        new FirebaseHelper.OnSaveListener() {
+                            @Override
+                            public void onSuccess() {
+                                Log.d(TAG, "Timetable synced to cloud successfully");
+                                runOnUiThread(() -> {
+                                    Toast.makeText(TimetableUploadActivity.this,
+                                            "Timetable saved & synced!", Toast.LENGTH_SHORT).show();
+                                    navigateToMainActivity(); // ✅ Navigate on success
+                                });
+                            }
+
+                            @Override
+                            public void onFailure(String error) {
+                                Log.e(TAG, "Cloud sync failed: " + error);
+                                runOnUiThread(() -> {
+                                    Toast.makeText(TimetableUploadActivity.this,
+                                            "Saved locally (sync failed)", Toast.LENGTH_SHORT).show();
+                                    navigateToMainActivity(); // ✅ Navigate anyway
+                                });
+                            }
+                        });
+            } else {
+                Toast.makeText(this, "No schedule to save", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+
+        manualEntryButton.setOnClickListener(v -> {
+            Intent intent = new Intent(TimetableUploadActivity.this, ManualTimetableActivity.class);
+            intent.putExtra("user_id", userId);
+            intent.putExtra("user_email", userEmail);
+            intent.putExtra("user_name", userName);
+            startActivity(intent);
+            finish();
         });
 
         uploadSection.setOnClickListener(v -> {
@@ -173,7 +259,6 @@ public class TimetableUploadActivity extends AppCompatActivity {
                         .show();
             }
         };
-
         getOnBackPressedDispatcher().addCallback(this, onBackPressedCallback);
     }
 
@@ -187,7 +272,7 @@ public class TimetableUploadActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("Camera", (dialog, which) -> {
                     Log.d(TAG, "User selected camera option");
-                    openCamera();
+                    checkCameraPermissionAndOpen();
                 })
                 .setNeutralButton("Cancel", (dialog, which) -> {
                     Log.d(TAG, "User canceled image selection");
@@ -196,13 +281,17 @@ public class TimetableUploadActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void openCamera() {
-        Intent cameraIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-        if (cameraIntent.resolveActivity(getPackageManager()) != null) {
-            startActivityForResult(cameraIntent, CAMERA_REQUEST_CODE);
+    private void checkCameraPermissionAndOpen() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) {
+            openCamera();
         } else {
-            Toast.makeText(this, "Camera not available", Toast.LENGTH_SHORT).show();
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
         }
+    }
+
+    private void openCamera() {
+        cameraLauncher.launch(null);
     }
 
     private void showImagePreview() {
@@ -216,6 +305,7 @@ public class TimetableUploadActivity extends AppCompatActivity {
                 previewImageView.setImageBitmap(selectedImageBitmap);
                 Log.d(TAG, "Camera image preview loaded successfully");
             }
+
             showPreviewState();
         } catch (IOException e) {
             Log.e(TAG, "Error loading image preview: " + e.getMessage());
@@ -236,11 +326,9 @@ public class TimetableUploadActivity extends AppCompatActivity {
         uploadProgressText.setVisibility(View.VISIBLE);
         uploadProgressText.setText("Converting image...");
 
-        // Convert image to Base64 (no Firebase Storage needed)
         new Thread(() -> {
             try {
                 if (selectedImageBitmap != null) {
-                    // Compress image to reduce size
                     ByteArrayOutputStream baos = new ByteArrayOutputStream();
                     selectedImageBitmap.compress(Bitmap.CompressFormat.JPEG, 60, baos);
                     byte[] imageBytes = baos.toByteArray();
@@ -252,10 +340,7 @@ public class TimetableUploadActivity extends AppCompatActivity {
                     });
 
                     Log.d(TAG, "Image converted to Base64 successfully");
-
-                    // Process OCR
                     processOCR(base64Image);
-
                 } else {
                     runOnUiThread(() -> {
                         Toast.makeText(this, "No image selected", Toast.LENGTH_SHORT).show();
@@ -267,7 +352,7 @@ public class TimetableUploadActivity extends AppCompatActivity {
             } catch (Exception e) {
                 Log.e(TAG, "Error processing image: " + e.getMessage());
                 runOnUiThread(() -> {
-                    Toast.makeText(this, "Error processing image: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Error processing image", Toast.LENGTH_SHORT).show();
                     processButton.setEnabled(true);
                     uploadProgressBar.setVisibility(View.GONE);
                     uploadProgressText.setVisibility(View.GONE);
@@ -283,10 +368,8 @@ public class TimetableUploadActivity extends AppCompatActivity {
             uploadProgressText.setText("Extracting schedule: 75%");
         });
 
-        // Simulate OCR processing (replace with actual Python backend call later)
         try {
-            Thread.sleep(2000); // Simulate processing time
-
+            Thread.sleep(2000);
             String mockJsonResponse = createMockJsonResponse();
 
             runOnUiThread(() -> {
@@ -294,19 +377,16 @@ public class TimetableUploadActivity extends AppCompatActivity {
                 uploadProgressText.setText("Saving to database: 100%");
             });
 
-            // Save to Firestore with base64 image
-            firebaseHelper.saveTimetable(userId, base64Image, mockJsonResponse, new FirebaseHelper.AuthCallback() {
+            firebaseHelper.saveTimetable(userId, base64Image, mockJsonResponse, new FirebaseHelper.OnAuthCompleteListener() {
                 @Override
                 public void onSuccess(String id) {
                     runOnUiThread(() -> {
-                        Log.d(TAG, "Timetable saved successfully to Firestore");
+                        Log.d(TAG, "Timetable saved successfully");
                         uploadProgressBar.setVisibility(View.GONE);
                         uploadProgressText.setVisibility(View.GONE);
                         parseAndDisplaySchedule(mockJsonResponse);
                         showScheduleState();
-                        Toast.makeText(TimetableUploadActivity.this,
-                                "Timetable processed and saved successfully!",
-                                Toast.LENGTH_SHORT).show();
+                        Toast.makeText(TimetableUploadActivity.this, "Timetable processed successfully!", Toast.LENGTH_SHORT).show();
                         processButton.setEnabled(true);
                     });
                 }
@@ -315,22 +395,17 @@ public class TimetableUploadActivity extends AppCompatActivity {
                 public void onFailure(String error) {
                     runOnUiThread(() -> {
                         Log.e(TAG, "Failed to save timetable: " + error);
-                        Toast.makeText(TimetableUploadActivity.this,
-                                "Failed to save timetable: " + error,
-                                Toast.LENGTH_SHORT).show();
+                        Toast.makeText(TimetableUploadActivity.this, "Failed to save: " + error, Toast.LENGTH_SHORT).show();
                         uploadProgressBar.setVisibility(View.GONE);
                         uploadProgressText.setVisibility(View.GONE);
                         processButton.setEnabled(true);
                     });
                 }
             });
-
         } catch (InterruptedException e) {
-            Log.e(TAG, "Processing interrupted: " + e.getMessage());
+            Log.e(TAG, "Processing interrupted");
             runOnUiThread(() -> {
-                Toast.makeText(TimetableUploadActivity.this,
-                        "Processing interrupted",
-                        Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Processing interrupted", Toast.LENGTH_SHORT).show();
                 processButton.setEnabled(true);
                 uploadProgressBar.setVisibility(View.GONE);
                 uploadProgressText.setVisibility(View.GONE);
@@ -344,50 +419,38 @@ public class TimetableUploadActivity extends AppCompatActivity {
                 "  \"schedule\": [\n" +
                 "    {\"day\": \"Monday\", \"time\": \"09:00-10:00\", \"subject\": \"Mathematics\", \"room\": \"Room 101\", \"teacher\": \"Dr. Smith\"},\n" +
                 "    {\"day\": \"Monday\", \"time\": \"10:00-11:00\", \"subject\": \"Physics\", \"room\": \"Lab 1\", \"teacher\": \"Prof. Johnson\"},\n" +
-                "    {\"day\": \"Monday\", \"time\": \"11:15-12:15\", \"subject\": \"Chemistry\", \"room\": \"Lab 2\", \"teacher\": \"Dr. Wilson\"},\n" +
-                "    {\"day\": \"Tuesday\", \"time\": \"09:00-10:00\", \"subject\": \"English\", \"room\": \"Room 205\", \"teacher\": \"Ms. Davis\"},\n" +
-                "    {\"day\": \"Tuesday\", \"time\": \"10:00-11:00\", \"subject\": \"History\", \"room\": \"Room 301\", \"teacher\": \"Mr. Brown\"},\n" +
-                "    {\"day\": \"Wednesday\", \"time\": \"09:00-10:00\", \"subject\": \"Computer Science\", \"room\": \"Lab 3\", \"teacher\": \"Dr. Lee\"},\n" +
-                "    {\"day\": \"Thursday\", \"time\": \"10:00-11:00\", \"subject\": \"Mathematics\", \"room\": \"Room 101\", \"teacher\": \"Dr. Smith\"},\n" +
-                "    {\"day\": \"Friday\", \"time\": \"09:00-10:00\", \"subject\": \"Physics\", \"room\": \"Lab 1\", \"teacher\": \"Prof. Johnson\"}\n" +
-                "  ],\n" +
-                "  \"confidence\": 0.95\n" +
+                "    {\"day\": \"Tuesday\", \"time\": \"09:00-10:00\", \"subject\": \"English\", \"room\": \"Room 205\", \"teacher\": \"Ms. Davis\"}\n" +
+                "  ]\n" +
                 "}";
     }
 
     private void parseAndDisplaySchedule(String jsonResponse) {
         try {
             JSONObject jsonObject = new JSONObject(jsonResponse);
-
             if (jsonObject.has("success") && jsonObject.getBoolean("success")) {
                 JSONArray scheduleArray = jsonObject.getJSONArray("schedule");
-
                 scheduleList.clear();
 
                 for (int i = 0; i < scheduleArray.length(); i++) {
                     JSONObject scheduleObj = scheduleArray.getJSONObject(i);
-
                     ScheduleItem item = new ScheduleItem(
                             scheduleObj.getString("day"),
                             scheduleObj.getString("time"),
                             scheduleObj.getString("subject"),
                             scheduleObj.getString("room")
                     );
-
                     if (scheduleObj.has("teacher")) {
                         item.setTeacher(scheduleObj.getString("teacher"));
                     }
-
                     scheduleList.add(item);
                 }
 
                 scheduleAdapter.notifyDataSetChanged();
-                statusText.setText("Timetable processed successfully! Review and edit if needed.");
+                statusText.setText("Timetable processed successfully!");
                 Log.d(TAG, "Successfully parsed " + scheduleList.size() + " schedule items");
             }
-
         } catch (JSONException e) {
-            Log.e(TAG, "Error parsing schedule JSON: " + e.getMessage());
+            Log.e(TAG, "Error parsing schedule JSON");
             Toast.makeText(this, "Error parsing schedule data", Toast.LENGTH_SHORT).show();
         }
     }
@@ -396,23 +459,18 @@ public class TimetableUploadActivity extends AppCompatActivity {
         uploadSection.setVisibility(View.VISIBLE);
         previewSection.setVisibility(View.GONE);
         scheduleSection.setVisibility(View.GONE);
-        statusText.setText("Upload your timetable image to get started");
-        instructionText.setText("Take a clear photo of your timetable or select from gallery");
     }
 
     private void showPreviewState() {
         uploadSection.setVisibility(View.GONE);
         previewSection.setVisibility(View.VISIBLE);
         scheduleSection.setVisibility(View.GONE);
-        statusText.setText("Image selected successfully");
-        instructionText.setText("Click 'Process Timetable' to extract schedule");
     }
 
     private void showScheduleState() {
         uploadSection.setVisibility(View.GONE);
         previewSection.setVisibility(View.GONE);
         scheduleSection.setVisibility(View.VISIBLE);
-        instructionText.setText("Review your schedule and make edits if needed. Click 'Done' when ready.");
     }
 
     private void navigateToLogin() {
@@ -422,18 +480,10 @@ public class TimetableUploadActivity extends AppCompatActivity {
         finish();
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode == CAMERA_REQUEST_CODE && resultCode == RESULT_OK) {
-            Bundle extras = data.getExtras();
-            if (extras != null) {
-                selectedImageBitmap = (Bitmap) extras.get("data");
-                selectedImageUri = null;
-                Log.d(TAG, "Camera image captured successfully");
-                showImagePreview();
-            }
-        }
+    private void navigateToMainActivity() {
+        Intent intent = new Intent(TimetableUploadActivity.this, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 }

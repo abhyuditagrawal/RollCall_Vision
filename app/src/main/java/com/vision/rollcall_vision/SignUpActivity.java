@@ -5,13 +5,14 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.text.TextUtils;
-import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
+
 import java.util.regex.Pattern;
 
 public class SignUpActivity extends AppCompatActivity {
@@ -120,9 +121,9 @@ public class SignUpActivity extends AppCompatActivity {
         passwordRequirementsText.setText(requirements.toString());
 
         if (hasMinLength && hasUpperCase && hasLowerCase && hasDigit && hasSpecialChar) {
-            passwordRequirementsText.setTextColor(getResources().getColor(R.color.successGreen));
+            passwordRequirementsText.setTextColor(getResources().getColor(R.color.successGreen, null));
         } else {
-            passwordRequirementsText.setTextColor(getResources().getColor(R.color.hintColor));
+            passwordRequirementsText.setTextColor(getResources().getColor(R.color.hintColor, null));
         }
     }
 
@@ -183,8 +184,8 @@ public class SignUpActivity extends AppCompatActivity {
         signUpButton.setEnabled(false);
         signUpButton.setText("Creating Account...");
 
-        // Sign up with Firebase
-        firebaseHelper.signUpUser(fullName, email, password, new FirebaseHelper.AuthCallback() {
+        // ✅ FIXED: Changed to signUp() and OnAuthCompleteListener
+        firebaseHelper.signUp(email, password, fullName, new FirebaseHelper.OnAuthCompleteListener() {
             @Override
             public void onSuccess(String userId) {
                 Toast.makeText(SignUpActivity.this, "Account created successfully!", Toast.LENGTH_SHORT).show();

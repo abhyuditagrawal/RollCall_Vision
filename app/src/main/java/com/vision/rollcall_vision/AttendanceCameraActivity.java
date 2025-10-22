@@ -25,17 +25,16 @@ import java.util.ArrayList;
 public class AttendanceCameraActivity extends AppCompatActivity {
 
     private static final String TAG = "AttendanceCamera";
+
     private Button takePhotoButton;
     private Button photoLibraryButton;
     private ArrayList<Student> studentList;
 
     // Activity Result Launchers
-    private ActivityResultLauncher<Intent> cameraLauncher;
-    private ActivityResultLauncher<Intent> galleryLauncher;
+    private ActivityResultLauncher<Void> cameraLauncher;
+    private ActivityResultLauncher<String> galleryLauncher;
     private ActivityResultLauncher<String> cameraPermissionLauncher;
     private ActivityResultLauncher<String> storagePermissionLauncher;
-
-    private boolean isCameraRequest = false; // Track which action triggered permission request
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,7 +43,6 @@ public class AttendanceCameraActivity extends AppCompatActivity {
 
         // Get student list from intent
         studentList = getIntent().getParcelableArrayListExtra("student_list");
-
         if (studentList == null || studentList.isEmpty()) {
             Toast.makeText(this, "No students loaded", Toast.LENGTH_SHORT).show();
             finish();
@@ -67,39 +65,36 @@ public class AttendanceCameraActivity extends AppCompatActivity {
     }
 
     private void initializeActivityLaunchers() {
-        // Camera launcher
+        // ✨ UPDATED: Camera launcher using TakePicturePreview
         cameraLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
+                new ActivityResultContracts.TakePicturePreview(),
                 result -> {
-                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                        Bundle extras = result.getData().getExtras();
-                        if (extras != null) {
-                            Bitmap imageBitmap = (Bitmap) extras.get("data");
-                            if (imageBitmap != null) {
-                                processImage(imageBitmap);
-                            }
-                        }
+                    if (result != null) {
+                        processImage(result);
+                    } else {
+                        Log.d(TAG, "No image captured from camera");
                     }
-                });
+                }
+        );
 
-        // Gallery launcher
+        // ✨ UPDATED: Gallery launcher using GetContent (modern approach)
         galleryLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
+                new ActivityResultContracts.GetContent(),
                 result -> {
-                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                        Uri imageUri = result.getData().getData();
-                        if (imageUri != null) {
-                            try {
-                                Bitmap bitmap = MediaStore.Images.Media.getBitmap(
-                                        getContentResolver(), imageUri);
-                                processImage(bitmap);
-                            } catch (IOException e) {
-                                Log.e(TAG, "Error loading image: " + e.getMessage());
-                                Toast.makeText(this, "Error loading image", Toast.LENGTH_SHORT).show();
-                            }
+                    if (result != null) {
+                        try {
+                            Bitmap bitmap = MediaStore.Images.Media.getBitmap(
+                                    getContentResolver(), result);
+                            processImage(bitmap);
+                        } catch (IOException e) {
+                            Log.e(TAG, "Error loading image: " + e.getMessage());
+                            Toast.makeText(this, "Error loading image", Toast.LENGTH_SHORT).show();
                         }
+                    } else {
+                        Log.d(TAG, "No image selected from gallery");
                     }
-                });
+                }
+        );
     }
 
     private void initializePermissionLaunchers() {
@@ -112,7 +107,8 @@ public class AttendanceCameraActivity extends AppCompatActivity {
                     } else {
                         showPermissionDeniedDialog("Camera");
                     }
-                });
+                }
+        );
 
         // Storage permission launcher
         storagePermissionLauncher = registerForActivityResult(
@@ -123,11 +119,11 @@ public class AttendanceCameraActivity extends AppCompatActivity {
                     } else {
                         showPermissionDeniedDialog("Storage");
                     }
-                });
+                }
+        );
     }
 
     private void handleTakePhoto() {
-        isCameraRequest = true;
         if (checkCameraPermission()) {
             openCamera();
         } else {
@@ -136,7 +132,6 @@ public class AttendanceCameraActivity extends AppCompatActivity {
     }
 
     private void handlePhotoLibrary() {
-        isCameraRequest = false;
         if (checkStoragePermission()) {
             openGallery();
         } else {
@@ -173,19 +168,14 @@ public class AttendanceCameraActivity extends AppCompatActivity {
         }
     }
 
+    // ✨ UPDATED: Simplified camera launch
     private void openCamera() {
-        Intent takePictureIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-        if (takePictureIntent.resolveActivity(getPackageManager()) != null) {
-            cameraLauncher.launch(takePictureIntent);
-        } else {
-            Toast.makeText(this, "No camera app available", Toast.LENGTH_SHORT).show();
-        }
+        cameraLauncher.launch(null);
     }
 
+    // ✨ UPDATED: Modern gallery picker
     private void openGallery() {
-        Intent pickPhotoIntent = new Intent(Intent.ACTION_PICK,
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-        galleryLauncher.launch(pickPhotoIntent);
+        galleryLauncher.launch("image/*");
     }
 
     private void showPermissionDeniedDialog(String permissionType) {
@@ -206,16 +196,29 @@ public class AttendanceCameraActivity extends AppCompatActivity {
         // Convert bitmap to Base64
         String imageBase64 = bitmapToBase64(bitmap);
 
-        // Mock face detection (returns random number between 5 and 15)
+        // Mock face detection
         int detectedCount = performFaceDetection(imageBase64);
-
         Log.d(TAG, "Detected " + detectedCount + " faces");
+
+        // Get lecture info from intent
+        Intent currentIntent = getIntent();
+        String lectureCourse = currentIntent.getStringExtra("lecture_course");
+        String lectureTime = currentIntent.getStringExtra("lecture_time");
+        String lectureRoom = currentIntent.getStringExtra("lecture_room");
+        String lectureInstructor = currentIntent.getStringExtra("lecture_instructor");
 
         // Navigate to result screen
         Intent intent = new Intent(this, AttendanceResultActivity.class);
         intent.putParcelableArrayListExtra("student_list", studentList);
         intent.putExtra("detected_count", detectedCount);
         intent.putExtra("image_base64", imageBase64);
+
+        // Pass lecture info
+        intent.putExtra("lecture_course", lectureCourse);
+        intent.putExtra("lecture_time", lectureTime);
+        intent.putExtra("lecture_room", lectureRoom);
+        intent.putExtra("lecture_instructor", lectureInstructor);
+
         startActivity(intent);
         finish();
     }
@@ -230,6 +233,7 @@ public class AttendanceCameraActivity extends AppCompatActivity {
     private int performFaceDetection(String imageBase64) {
         // Mock implementation - returns random number
         // In production: Send imageBase64 to Python backend for actual face detection
-        return (int) (Math.random() * 11) + 5; // Returns 5-15
+        //return (int) (Math.random() * 11) + 5; // Returns 5-15
+        return 12;
     }
 }

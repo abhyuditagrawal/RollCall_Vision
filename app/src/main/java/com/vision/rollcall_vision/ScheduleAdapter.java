@@ -38,6 +38,13 @@ public class ScheduleAdapter extends RecyclerView.Adapter<ScheduleAdapter.Schedu
         return scheduleList.size();
     }
 
+    // ✨ MOVED TO CORRECT LOCATION - Outside ViewHolder class
+    public void updateSchedule(List<ScheduleItem> newSchedule) {
+        this.scheduleList.clear();
+        this.scheduleList.addAll(newSchedule);
+        notifyDataSetChanged();
+    }
+
     class ScheduleViewHolder extends RecyclerView.ViewHolder {
         private TextView dayText, timeText;
         private EditText subjectEdit, roomEdit;

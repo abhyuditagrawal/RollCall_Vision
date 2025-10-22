@@ -96,4 +96,9 @@ public class SessionManager {
             context.startActivity(intent);
         }
     }
+
+    public void clearSession() {
+        logout(); // Calls the existing logout() method
+    }
+
 }

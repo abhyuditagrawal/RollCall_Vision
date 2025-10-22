@@ -6,14 +6,15 @@ import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.util.Base64;
 import android.util.Log;
-import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +25,7 @@ public class AttendanceResultActivity extends AppCompatActivity {
     private ImageView classPhotoImageView;
     private TextView detectedCountText, matchStatusText;
     private CardView resultCard;
-    private Button retakeButton, saveButton;
+    private Button retakeButton, continueButton; // ✨ CHANGED: "Save" to "Continue"
 
     private String userId;
     private String userName;
@@ -32,8 +33,8 @@ public class AttendanceResultActivity extends AppCompatActivity {
     private int detectedCount;
     private String imageBase64;
     private List<Student> studentList;
-
     private boolean isMatch;
+
     private FirebaseHelper firebaseHelper;
 
     @Override
@@ -44,21 +45,11 @@ public class AttendanceResultActivity extends AppCompatActivity {
         // Initialize Firebase
         firebaseHelper = new FirebaseHelper();
 
-        // Get data from intent
-        userId = getIntent().getStringExtra("user_id");
-        userName = getIntent().getStringExtra("user_name");
-        totalStudents = getIntent().getIntExtra("total_students", 0);
-        detectedCount = getIntent().getIntExtra("detected_count", 0);
-        imageBase64 = getIntent().getStringExtra("image_base64");
-        studentList = getIntent().getParcelableArrayListExtra("student_list");
-
-        // Check if it's a match
-        isMatch = (detectedCount == totalStudents);
-
-        Log.d(TAG, "Total students: " + totalStudents + ", Detected: " + detectedCount + ", Match: " + isMatch);
-
         // Initialize views
         initViews();
+
+        // Get data from intent
+        getDataFromIntent();
 
         // Display results
         displayResults();
@@ -73,11 +64,37 @@ public class AttendanceResultActivity extends AppCompatActivity {
         matchStatusText = findViewById(R.id.matchStatusText);
         resultCard = findViewById(R.id.resultCard);
         retakeButton = findViewById(R.id.retakeButton);
-        saveButton = findViewById(R.id.saveButton);
+        continueButton = findViewById(R.id.saveButton); // ✨ Using same ID but different purpose
+    }
+
+    private void getDataFromIntent() {
+        Intent intent = getIntent();
+
+        studentList = intent.getParcelableArrayListExtra("student_list");
+        detectedCount = intent.getIntExtra("detected_count", 0);
+        imageBase64 = intent.getStringExtra("image_base64");
+
+        // Get user info
+        SessionManager sessionManager = new SessionManager(this);
+        User currentUser = sessionManager.getCurrentUser();
+        if (currentUser != null) {
+            userId = currentUser.getId();
+            userName = currentUser.getName();
+        }
+
+        // Calculate total students
+        if (studentList != null) {
+            totalStudents = studentList.size();
+        }
+
+        // Check if match
+        isMatch = (detectedCount == totalStudents);
+
+        Log.d(TAG, "Total: " + totalStudents + ", Detected: " + detectedCount + ", Match: " + isMatch);
     }
 
     private void displayResults() {
-        // Display the captured photo
+        // Display class photo
         if (imageBase64 != null && !imageBase64.isEmpty()) {
             try {
                 byte[] decodedBytes = Base64.decode(imageBase64, Base64.DEFAULT);
@@ -88,101 +105,54 @@ public class AttendanceResultActivity extends AppCompatActivity {
             }
         }
 
-        // Display detected count and match status
-        detectedCountText.setText(detectedCount + " students detected");
+        // Display count
+        detectedCountText.setText("Detected: " + detectedCount + " / Total: " + totalStudents);
 
+        // Display match status
         if (isMatch) {
-            // Match - Green UI
-            matchStatusText.setText("Match");
-            matchStatusText.setTextColor(getResources().getColor(R.color.successGreen));
-            detectedCountText.setTextColor(getResources().getColor(R.color.successGreen));
-            resultCard.setCardBackgroundColor(getResources().getColor(R.color.successGreenLight));
+            matchStatusText.setText("✓ Perfect Match!");
+            matchStatusText.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
+            resultCard.setCardBackgroundColor(getResources().getColor(android.R.color.holo_green_light));
         } else {
-            // Mismatch - Red UI
-            matchStatusText.setText("Mismatch");
-            matchStatusText.setTextColor(getResources().getColor(R.color.errorRed));
-            detectedCountText.setTextColor(getResources().getColor(R.color.errorRed));
-            resultCard.setCardBackgroundColor(getResources().getColor(R.color.errorRedLight));
-
-            // Show discrepancy dialog
-            showDiscrepancyDialog();
+            matchStatusText.setText("✗ Mismatch - Manual Review Required");
+            matchStatusText.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
+            resultCard.setCardBackgroundColor(getResources().getColor(android.R.color.holo_red_light));
         }
-    }
-
-    private void showDiscrepancyDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this, R.style.AlertDialogTheme);
-        builder.setTitle("Discrepancy")
-                .setMessage("Students detected: " + detectedCount + "\n" +
-                        "Students marked: " + totalStudents + "\n\n" +
-                        "The number of detected students does not match the number of students marked in the attendance sheet.")
-                .setPositiveButton("OK", (dialog, which) -> dialog.dismiss())
-                .show();
     }
 
     private void setupListeners() {
         retakeButton.setOnClickListener(v -> {
-            // Go back to camera to retake photo
-            finish(); // This will go back to AttendanceCameraActivity
+            finish(); // Go back to camera
         });
 
-        saveButton.setOnClickListener(v -> {
-            if (isMatch) {
-                saveAttendanceSession();
-            } else {
-                // Ask for confirmation before saving mismatch
-                new AlertDialog.Builder(this, R.style.AlertDialogTheme)
-                        .setTitle("Save Attendance?")
-                        .setMessage("There is a discrepancy between detected and expected students. Do you still want to save this session?")
-                        .setPositiveButton("Save Anyway", (dialog, which) -> {
-                            saveAttendanceSession();
-                        })
-                        .setNegativeButton("Cancel", (dialog, which) -> {
-                            dialog.dismiss();
-                        })
-                        .show();
-            }
+        // ✨ UPDATED: Navigate to review screen instead of saving directly
+        continueButton.setOnClickListener(v -> {
+            navigateToReviewScreen();
         });
     }
 
-    private void saveAttendanceSession() {
-        // Create attendance session object
-        AttendanceSession session = new AttendanceSession();
-        session.setUserId(userId);
-        session.setUserName(userName);
-        session.setTimestamp(System.currentTimeMillis());
-        session.setTotalStudents(totalStudents);
-        session.setDetectedCount(detectedCount);
-        session.setMatch(isMatch);
-        session.setImageBase64(imageBase64);
-        session.setStudentList(studentList);
+    // ✨ NEW: Navigate to manual review screen
+    private void navigateToReviewScreen() {
+        Intent intent = getIntent(); // Get current intent to pass lecture info
 
-        // Save to Firebase
-        firebaseHelper.saveAttendanceSession(session, new FirebaseHelper.AuthCallback() {
-            @Override
-            public void onSuccess(String sessionId) {
-                Log.d(TAG, "Attendance session saved: " + sessionId);
-                Toast.makeText(AttendanceResultActivity.this,
-                        "Attendance saved successfully!",
-                        Toast.LENGTH_SHORT).show();
+        Intent reviewIntent = new Intent(this, AttendanceReviewActivity.class);
 
-                // Navigate back to MainActivity
-                navigateToMain();
-            }
+        // Pass all necessary data
+        reviewIntent.putParcelableArrayListExtra("student_list", new ArrayList<>(studentList));
+        reviewIntent.putExtra("is_match", isMatch);
+        reviewIntent.putExtra("total_students", totalStudents);
+        reviewIntent.putExtra("detected_count", detectedCount);
+        reviewIntent.putExtra("image_base64", imageBase64);
+        reviewIntent.putExtra("user_id", userId);
+        reviewIntent.putExtra("user_name", userName);
 
-            @Override
-            public void onFailure(String error) {
-                Log.e(TAG, "Failed to save attendance: " + error);
-                Toast.makeText(AttendanceResultActivity.this,
-                        "Failed to save: " + error,
-                        Toast.LENGTH_LONG).show();
-            }
-        });
-    }
+        // Pass lecture info
+        reviewIntent.putExtra("lecture_course", intent.getStringExtra("lecture_course"));
+        reviewIntent.putExtra("lecture_time", intent.getStringExtra("lecture_time"));
+        reviewIntent.putExtra("lecture_room", intent.getStringExtra("lecture_room"));
+        reviewIntent.putExtra("lecture_instructor", intent.getStringExtra("lecture_instructor"));
 
-    private void navigateToMain() {
-        Intent intent = new Intent(AttendanceResultActivity.this, MainActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(intent);
-        finish();
+        startActivity(reviewIntent);
+        finish(); // Close result activity
     }
 }

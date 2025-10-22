@@ -91,10 +91,30 @@ public class RosterUploadActivity extends AppCompatActivity {
         });
 
         continueButton.setOnClickListener(v -> {
-            if (studentList != null && !studentList.isEmpty()) {
-                navigateToCamera();
+            if (studentList.isEmpty()) {
+                Toast.makeText(this, "Please upload a roster file first", Toast.LENGTH_SHORT).show();
+                return;
             }
+
+            // Get lecture info from intent
+            Intent currentIntent = getIntent();
+            String lectureCourse = currentIntent.getStringExtra("lecture_course");
+            String lectureTime = currentIntent.getStringExtra("lecture_time");
+            String lectureRoom = currentIntent.getStringExtra("lecture_room");
+            String lectureInstructor = currentIntent.getStringExtra("lecture_instructor");
+
+            Intent intent = new Intent(this, AttendanceCameraActivity.class);
+            intent.putParcelableArrayListExtra("student_list", new ArrayList<>(studentList));
+
+            // Pass lecture info
+            intent.putExtra("lecture_course", lectureCourse);
+            intent.putExtra("lecture_time", lectureTime);
+            intent.putExtra("lecture_room", lectureRoom);
+            intent.putExtra("lecture_instructor", lectureInstructor);
+
+            startActivity(intent);
         });
+
     }
 
     private void showColumnMappingDialog() {

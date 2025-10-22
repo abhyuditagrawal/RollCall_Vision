@@ -5,13 +5,16 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "rollcall_vision.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2; // ← INCREASED VERSION
 
     // Users table
     private static final String TABLE_USERS = "users";
@@ -28,6 +31,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COLUMN_TIMETABLE_IMAGE_PATH = "image_path";
     private static final String COLUMN_TIMETABLE_SCHEDULE_JSON = "schedule_json";
     private static final String COLUMN_TIMETABLE_CREATED_AT = "created_at";
+
+    // ✨ NEW: Schedules table (for individual schedule items)
+    private static final String TABLE_SCHEDULES = "schedules";
+    private static final String COLUMN_SCHEDULE_ID = "id";
+    private static final String COLUMN_SCHEDULE_DAY = "day";
+    private static final String COLUMN_SCHEDULE_TIME = "time";
+    private static final String COLUMN_SCHEDULE_SUBJECT = "subject";
+    private static final String COLUMN_SCHEDULE_ROOM = "room";
+    private static final String COLUMN_SCHEDULE_TEACHER = "teacher";
 
     // SQL to create users table
     private static final String CREATE_USER_TABLE = "CREATE TABLE " + TABLE_USERS + "("
@@ -49,6 +61,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             + TABLE_USERS + "(" + COLUMN_USER_ID + ")"
             + ")";
 
+    // ✨ NEW: SQL to create schedules table
+    private static final String CREATE_SCHEDULES_TABLE = "CREATE TABLE " + TABLE_SCHEDULES + "("
+            + COLUMN_SCHEDULE_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
+            + COLUMN_SCHEDULE_DAY + " TEXT,"
+            + COLUMN_SCHEDULE_TIME + " TEXT,"
+            + COLUMN_SCHEDULE_SUBJECT + " TEXT,"
+            + COLUMN_SCHEDULE_ROOM + " TEXT,"
+            + COLUMN_SCHEDULE_TEACHER + " TEXT"
+            + ")";
+
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
@@ -57,13 +79,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public void onCreate(SQLiteDatabase db) {
         db.execSQL(CREATE_USER_TABLE);
         db.execSQL(CREATE_TIMETABLE_TABLE);
+        db.execSQL(CREATE_SCHEDULES_TABLE); // ✨ NEW
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_USERS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_TIMETABLES);
-        onCreate(db);
+        if (oldVersion < 2) {
+            // Add schedules table
+            db.execSQL(CREATE_SCHEDULES_TABLE);
+        }
     }
 
     // Hash password for security
@@ -78,19 +102,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             return sb.toString();
         } catch (NoSuchAlgorithmException e) {
             e.printStackTrace();
-            return password; // Fallback (not recommended for production)
+            return password;
         }
     }
 
     // Add new user
     public long addUser(String name, String email, String password) {
         SQLiteDatabase db = this.getWritableDatabase();
-
         ContentValues values = new ContentValues();
         values.put(COLUMN_USER_NAME, name);
         values.put(COLUMN_USER_EMAIL, email.toLowerCase());
         values.put(COLUMN_USER_PASSWORD, hashPassword(password));
-
         long result = db.insert(TABLE_USERS, null, values);
         db.close();
         return result;
@@ -102,12 +124,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String[] columns = {COLUMN_USER_ID};
         String selection = COLUMN_USER_EMAIL + " = ?" + " AND " + COLUMN_USER_PASSWORD + " = ?";
         String[] selectionArgs = {email.toLowerCase(), hashPassword(password)};
-
         Cursor cursor = db.query(TABLE_USERS, columns, selection, selectionArgs, null, null, null);
         int cursorCount = cursor.getCount();
         cursor.close();
         db.close();
-
         return cursorCount > 0;
     }
 
@@ -117,12 +137,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String[] columns = {COLUMN_USER_ID};
         String selection = COLUMN_USER_EMAIL + " = ?";
         String[] selectionArgs = {email.toLowerCase()};
-
         Cursor cursor = db.query(TABLE_USERS, columns, selection, selectionArgs, null, null, null);
         int cursorCount = cursor.getCount();
         cursor.close();
         db.close();
-
         return cursorCount > 0;
     }
 
@@ -132,15 +150,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String[] columns = {COLUMN_USER_ID, COLUMN_USER_NAME, COLUMN_USER_EMAIL};
         String selection = COLUMN_USER_EMAIL + " = ?";
         String[] selectionArgs = {email.toLowerCase()};
-
         Cursor cursor = db.query(TABLE_USERS, columns, selection, selectionArgs, null, null, null);
-
         User user = null;
         if (cursor.moveToFirst()) {
             user = new User();
-            // FIX: Convert int to String for Firebase compatibility
             int userId = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_USER_ID));
-            user.setId(String.valueOf(userId));  // ← FIXED: Convert int to String
+            user.setId(String.valueOf(userId));
             user.setName(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_USER_NAME)));
             user.setEmail(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_USER_EMAIL)));
         }
@@ -149,43 +164,34 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return user;
     }
 
-    // Save timetable - Updated to accept String userId
+    // Save timetable
     public long saveTimetable(String userId, String imagePath, String scheduleJson) {
         SQLiteDatabase db = this.getWritableDatabase();
-
-        // Convert String userId to int for SQLite
         int userIdInt;
         try {
             userIdInt = Integer.parseInt(userId);
         } catch (NumberFormatException e) {
-            // If conversion fails, return -1
             db.close();
             return -1;
         }
 
-        // Delete existing timetable for user (keep only latest)
         db.delete(TABLE_TIMETABLES, COLUMN_TIMETABLE_USER_ID + " = ?", new String[]{String.valueOf(userIdInt)});
-
         ContentValues values = new ContentValues();
         values.put(COLUMN_TIMETABLE_USER_ID, userIdInt);
         values.put(COLUMN_TIMETABLE_IMAGE_PATH, imagePath);
         values.put(COLUMN_TIMETABLE_SCHEDULE_JSON, scheduleJson);
-
         long result = db.insert(TABLE_TIMETABLES, null, values);
         db.close();
         return result;
     }
 
-    // Get user's timetable - Updated to accept String userId
+    // Get user's timetable
     public Timetable getUserTimetable(String userId) {
         SQLiteDatabase db = this.getReadableDatabase();
-
-        // Convert String userId to int for SQLite
         int userIdInt;
         try {
             userIdInt = Integer.parseInt(userId);
         } catch (NumberFormatException e) {
-            // If conversion fails, return null
             db.close();
             return null;
         }
@@ -194,19 +200,177 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String selection = COLUMN_TIMETABLE_USER_ID + " = ?";
         String[] selectionArgs = {String.valueOf(userIdInt)};
         String orderBy = COLUMN_TIMETABLE_CREATED_AT + " DESC";
-
         Cursor cursor = db.query(TABLE_TIMETABLES, columns, selection, selectionArgs, null, null, orderBy, "1");
-
         Timetable timetable = null;
         if (cursor.moveToFirst()) {
             timetable = new Timetable();
             timetable.setId(cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_TIMETABLE_ID)));
             timetable.setImagePath(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_TIMETABLE_IMAGE_PATH)));
             timetable.setScheduleJson(cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_TIMETABLE_SCHEDULE_JSON)));
-            timetable.setUserId(String.valueOf(userIdInt));  // Convert to String
+            timetable.setUserId(String.valueOf(userIdInt));
         }
         cursor.close();
         db.close();
         return timetable;
     }
+
+    // ============ ✨ NEW: SCHEDULE METHODS FOR CLOUD SYNC ============
+
+    /**
+     * Get all schedule items from database
+     */
+    public List<ScheduleItem> getAllSchedules() {
+        List<ScheduleItem> scheduleList = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        String query = "SELECT * FROM " + TABLE_SCHEDULES + " ORDER BY " + COLUMN_SCHEDULE_DAY + ", " + COLUMN_SCHEDULE_TIME;
+        Cursor cursor = db.rawQuery(query, null);
+
+        if (cursor.moveToFirst()) {
+            do {
+                ScheduleItem item = new ScheduleItem(
+                        cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_SCHEDULE_DAY)),
+                        cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_SCHEDULE_TIME)),
+                        cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_SCHEDULE_SUBJECT)),
+                        cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_SCHEDULE_ROOM))
+                );
+
+                int teacherIndex = cursor.getColumnIndex(COLUMN_SCHEDULE_TEACHER);
+                if (teacherIndex != -1) {
+                    item.setTeacher(cursor.getString(teacherIndex));
+                }
+
+                int idIndex = cursor.getColumnIndex(COLUMN_SCHEDULE_ID);
+                if (idIndex != -1) {
+                    item.setId(cursor.getInt(idIndex));
+                }
+
+                scheduleList.add(item);
+            } while (cursor.moveToNext());
+        }
+
+        cursor.close();
+        db.close();
+
+        return scheduleList;
+    }
+
+    /**
+     * Insert a new schedule item
+     */
+    public long insertSchedule(String subject, String teacher, String startTime, String endTime, String day) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+
+        values.put(COLUMN_SCHEDULE_SUBJECT, subject);
+        values.put(COLUMN_SCHEDULE_TEACHER, teacher);
+        values.put(COLUMN_SCHEDULE_TIME, startTime); // Combine or use startTime only
+        values.put(COLUMN_SCHEDULE_DAY, day);
+        values.put(COLUMN_SCHEDULE_ROOM, ""); // Empty room by default
+
+        long result = db.insert(TABLE_SCHEDULES, null, values);
+        db.close();
+
+        return result;
+    }
+
+    /**
+     * Clear all schedule items
+     */
+    public void clearAllSchedules() {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.delete(TABLE_SCHEDULES, null, null);
+        db.close();
+    }
+    /**
+     * Save multiple schedule items at once
+     * Clears existing schedules and inserts new ones
+     */
+    public void saveScheduleItems(List<ScheduleItem> scheduleList) {
+        if (scheduleList == null || scheduleList.isEmpty()) {
+            return;
+        }
+
+        SQLiteDatabase db = this.getWritableDatabase();
+
+        // Clear existing schedules first
+        db.delete(TABLE_SCHEDULES, null, null);
+
+        // Insert all new schedule items
+        for (ScheduleItem item : scheduleList) {
+            ContentValues values = new ContentValues();
+            values.put(COLUMN_SCHEDULE_DAY, item.getDay());
+            values.put(COLUMN_SCHEDULE_TIME, item.getTime());
+            values.put(COLUMN_SCHEDULE_SUBJECT, item.getSubject());
+            values.put(COLUMN_SCHEDULE_ROOM, item.getRoom());
+
+            // Handle teacher (might be null)
+            if (item.getTeacher() != null) {
+                values.put(COLUMN_SCHEDULE_TEACHER, item.getTeacher());
+            } else {
+                values.put(COLUMN_SCHEDULE_TEACHER, "");
+            }
+
+            db.insert(TABLE_SCHEDULES, null, values);
+        }
+
+        db.close();
+    }
+
+    /**
+     * Add a single schedule item
+     */
+    public long addScheduleItem(ScheduleItem item) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+
+        values.put(COLUMN_SCHEDULE_DAY, item.getDay());
+        values.put(COLUMN_SCHEDULE_TIME, item.getTime());
+        values.put(COLUMN_SCHEDULE_SUBJECT, item.getSubject());
+        values.put(COLUMN_SCHEDULE_ROOM, item.getRoom());
+        values.put(COLUMN_SCHEDULE_TEACHER, item.getTeacher() != null ? item.getTeacher() : "");
+
+        long result = db.insert(TABLE_SCHEDULES, null, values);
+        db.close();
+
+        return result;
+    }
+
+    /**
+     * Clear schedule (alias for clearAllSchedules)
+     */
+    public void clearSchedule() {
+        clearAllSchedules();
+    }
+
+    /**
+     * Update an existing schedule item
+     */
+    public int updateScheduleItem(ScheduleItem item) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+
+        values.put(COLUMN_SCHEDULE_DAY, item.getDay());
+        values.put(COLUMN_SCHEDULE_TIME, item.getTime());
+        values.put(COLUMN_SCHEDULE_SUBJECT, item.getSubject());
+        values.put(COLUMN_SCHEDULE_ROOM, item.getRoom());
+        values.put(COLUMN_SCHEDULE_TEACHER, item.getTeacher() != null ? item.getTeacher() : "");
+
+        int result = db.update(TABLE_SCHEDULES, values, COLUMN_SCHEDULE_ID + " = ?",
+                new String[]{String.valueOf(item.getId())});
+        db.close();
+
+        return result;
+    }
+
+    /**
+     * Delete a schedule item
+     */
+    public void deleteScheduleItem(ScheduleItem item) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.delete(TABLE_SCHEDULES, COLUMN_SCHEDULE_ID + " = ?",
+                new String[]{String.valueOf(item.getId())});
+        db.close();
+    }
+
 }
