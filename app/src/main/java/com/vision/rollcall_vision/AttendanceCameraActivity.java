@@ -9,7 +9,9 @@ import android.os.Bundle;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
+import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -21,6 +23,7 @@ import androidx.core.content.ContextCompat;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
 
 public class AttendanceCameraActivity extends AppCompatActivity {
 
@@ -28,7 +31,11 @@ public class AttendanceCameraActivity extends AppCompatActivity {
 
     private Button takePhotoButton;
     private Button photoLibraryButton;
+    private ProgressBar progressBar;
     private ArrayList<Student> studentList;
+
+    // PyTorch student detector
+    private StudentDetector studentDetector;
 
     // Activity Result Launchers
     private ActivityResultLauncher<Void> cameraLauncher;
@@ -41,20 +48,31 @@ public class AttendanceCameraActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_attendance_camera);
 
-        // Get student list from intent
+        // Get student list from intent (optional now)
         studentList = getIntent().getParcelableArrayListExtra("student_list");
 
+        // If no student list provided, create a default one
         if (studentList == null || studentList.isEmpty()) {
-            Toast.makeText(this, "No students loaded", Toast.LENGTH_SHORT).show();
-            finish();
-            return;
+            Log.d(TAG, "No student list provided, using default");
+            studentList = new ArrayList<>();
+            // Add some default students
+            for (int i = 1; i <= 10; i++) {
+                studentList.add(new Student("STU" + i, "Student " + i));
+            }
         }
-
-
 
         // Initialize views
         takePhotoButton = findViewById(R.id.takePhotoButton);
         photoLibraryButton = findViewById(R.id.photoLibraryButton);
+        // progressBar = findViewById(R.id.progressBar);  // Commented out - not using progressBar
+
+        // Hide progress bar initially
+        if (progressBar != null) {
+            progressBar.setVisibility(View.GONE);
+        }
+
+        // Initialize PyTorch student detector
+        initializeStudentDetector();
 
         // Initialize activity result launchers
         initializeActivityLaunchers();
@@ -67,8 +85,21 @@ public class AttendanceCameraActivity extends AppCompatActivity {
         photoLibraryButton.setOnClickListener(v -> handlePhotoLibrary());
     }
 
+    /**
+     * Initialize PyTorch student detector
+     */
+    private void initializeStudentDetector() {
+        try {
+            studentDetector = new StudentDetector(this);
+            Log.d(TAG, "Student detector initialized successfully");
+        } catch (Exception e) {
+            Log.e(TAG, "Error initializing student detector", e);
+            Toast.makeText(this, "Error loading detection model", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void initializeActivityLaunchers() {
-        // ✨ UPDATED: Camera launcher using TakePicturePreview
+        // Camera launcher using TakePicturePreview
         cameraLauncher = registerForActivityResult(
                 new ActivityResultContracts.TakePicturePreview(),
                 result -> {
@@ -76,11 +107,12 @@ public class AttendanceCameraActivity extends AppCompatActivity {
                         processImage(result);
                     } else {
                         Log.d(TAG, "No image captured from camera");
+                        Toast.makeText(this, "No image captured", Toast.LENGTH_SHORT).show();
                     }
                 }
         );
 
-        // ✨ UPDATED: Gallery launcher using GetContent (modern approach)
+        // Gallery launcher using GetContent (modern approach)
         galleryLauncher = registerForActivityResult(
                 new ActivityResultContracts.GetContent(),
                 result -> {
@@ -171,12 +203,10 @@ public class AttendanceCameraActivity extends AppCompatActivity {
         }
     }
 
-    // ✨ UPDATED: Simplified camera launch
     private void openCamera() {
         cameraLauncher.launch(null);
     }
 
-    // ✨ UPDATED: Modern gallery picker
     private void openGallery() {
         galleryLauncher.launch("image/*");
     }
@@ -193,50 +223,108 @@ public class AttendanceCameraActivity extends AppCompatActivity {
                 .show();
     }
 
+
     private void processImage(Bitmap bitmap) {
-        Log.d(TAG, "Processing captured image");
+        Log.d(TAG, "Processing captured image with PyTorch detection");
 
-        // Convert bitmap to Base64
-        String imageBase64 = bitmapToBase64(bitmap);
+        // Show progress toast
+        Toast.makeText(this, "Detecting students...", Toast.LENGTH_SHORT).show();
 
-        // Mock face detection
-        int detectedCount = performFaceDetection(imageBase64);
-        Log.d(TAG, "Detected " + detectedCount + " faces");
+        // Disable buttons during processing
+        takePhotoButton.setEnabled(false);
+        photoLibraryButton.setEnabled(false);
 
-        // Get lecture info from intent
-        Intent currentIntent = getIntent();
-        String lectureCourse = currentIntent.getStringExtra("lecture_course");
-        String lectureTime = currentIntent.getStringExtra("lecture_time");
-        String lectureRoom = currentIntent.getStringExtra("lecture_room");
-        String lectureInstructor = currentIntent.getStringExtra("lecture_instructor");
+        // Run detection in background thread
+        new Thread(() -> {
+            try {
+                // Perform PyTorch student detection
+                StudentDetector studentDetector = new StudentDetector(this);
+                List<StudentDetector.DetectionResult> detections = studentDetector.detectStudents(bitmap);
 
-        // Navigate to result screen
-        Intent intent = new Intent(this, AttendanceResultActivity.class);
-        intent.putParcelableArrayListExtra("student_list", studentList);
-        intent.putExtra("detected_count", detectedCount);
-        intent.putExtra("image_base64", imageBase64);
+                Log.d(TAG, "Detected " + detections.size() + " students");
 
-        // Pass lecture info
-        intent.putExtra("lecture_course", lectureCourse);
-        intent.putExtra("lecture_time", lectureTime);
-        intent.putExtra("lecture_room", lectureRoom);
-        intent.putExtra("lecture_instructor", lectureInstructor);
+                //  Resize bitmap to reduce size (800x600 max)
+                int maxWidth = 800;
+                int maxHeight = 600;
 
-        startActivity(intent);
-        finish();
+                float scale = Math.min(
+                        (float) maxWidth / bitmap.getWidth(),
+                        (float) maxHeight / bitmap.getHeight()
+                );
+
+                int newWidth = Math.round(bitmap.getWidth() * scale);
+                int newHeight = Math.round(bitmap.getHeight() * scale);
+
+                Bitmap resizedBitmap = Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, true);
+
+                // Draw bounding boxes on resized image
+                Bitmap annotatedBitmap = studentDetector.drawBoundingBoxes(resizedBitmap, detections);
+
+                //  Convert bitmap to Base64 with lower quality (50%)
+                String imageBase64 = bitmapToBase64Custom(annotatedBitmap, 50);
+
+                //  Use student list from Intent - mark all as absent initially
+                if (studentList != null && !studentList.isEmpty()) {
+                    for (Student student : studentList) {
+                        student.setPresent(false); // User will manually mark
+                    }
+                }
+
+                // Get lecture info from intent
+                Intent currentIntent = getIntent();
+                String lectureCourse = currentIntent.getStringExtra("lecture_course");
+                String lectureTime = currentIntent.getStringExtra("lecture_time");
+                String lectureRoom = currentIntent.getStringExtra("lecture_room");
+                String lectureInstructor = currentIntent.getStringExtra("lecture_instructor");
+
+                // Navigate to result screen
+                runOnUiThread(() -> {
+                    Intent intent = new Intent(AttendanceCameraActivity.this, AttendanceResultActivity.class);
+                    intent.putParcelableArrayListExtra("student_list", studentList);
+                    intent.putExtra("detected_count", detections.size()); // Actual detection count
+                    intent.putExtra("image_base64", imageBase64);
+
+                    // Pass lecture info
+                    intent.putExtra("lecture_course", lectureCourse);
+                    intent.putExtra("lecture_time", lectureTime);
+                    intent.putExtra("lecture_room", lectureRoom);
+                    intent.putExtra("lecture_instructor", lectureInstructor);
+
+                    startActivity(intent);
+                    finish();
+                });
+
+                // Release detector
+                studentDetector.release();
+
+            } catch (Exception e) {
+                Log.e(TAG, "Error processing image", e);
+                runOnUiThread(() -> {
+                    takePhotoButton.setEnabled(true);
+                    photoLibraryButton.setEnabled(true);
+                    Toast.makeText(this, "Error detecting students: " + e.getMessage(),
+                            Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
     }
 
-    private String bitmapToBase64(Bitmap bitmap) {
+
+    private String bitmapToBase64Custom(Bitmap bitmap, int quality) {
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, byteArrayOutputStream);
+        bitmap.compress(Bitmap.CompressFormat.JPEG, quality, byteArrayOutputStream);
         byte[] byteArray = byteArrayOutputStream.toByteArray();
         return Base64.encodeToString(byteArray, Base64.DEFAULT);
     }
 
-    private int performFaceDetection(String imageBase64) {
-        // Mock implementation - returns random number
-        // In production: Send imageBase64 to Python backend for actual face detection
-        //return (int) (Math.random() * 11) + 5; // Returns 5-15
-        return 12;
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Release PyTorch model resources
+        if (studentDetector != null) {
+            studentDetector.release();
+            studentDetector = null;
+        }
     }
 }
