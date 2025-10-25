@@ -92,7 +92,8 @@ public class MainActivity extends AppCompatActivity {
         });
 
         settingsCard.setOnClickListener(v -> {
-            Toast.makeText(this, "Settings - Coming Soon", Toast.LENGTH_SHORT).show();
+            Intent intent = new Intent(MainActivity.this, SettingsActivity.class);
+            startActivity(intent);
         });
 
         logoutButton.setOnClickListener(v -> showLogoutDialog());
