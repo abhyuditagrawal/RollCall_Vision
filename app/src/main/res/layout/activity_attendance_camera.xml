@@ -1,145 +1,175 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/darkBackground">
+    android:background="#121212"
+    tools:context=".AttendanceCameraActivity">
 
-    <!-- Main Content -->
+    <!-- Top Bar with Title and Photo Count -->
     <LinearLayout
+        android:id="@+id/topBar"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="24dp">
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="16dp"
+        android:gravity="center_vertical"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- Photo Preview/Placeholder Card -->
-        <androidx.cardview.widget.CardView
-            android:id="@+id/photoPlaceholderCard"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:layout_marginBottom="24dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="4dp"
-            app:cardBackgroundColor="@color/cardBackground">
+            android:text="Capture Attendance"
+            android:textColor="@android:color/white"
+            android:textSize="20sp"
+            android:textStyle="bold"/>
 
-            <RelativeLayout
+        <!-- Photo Count Badge -->
+        <TextView
+            android:id="@+id/photoCountText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0/10"
+            android:textColor="@android:color/white"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:background="@drawable/badge_background"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"/>
+
+    </LinearLayout>
+
+    <!-- Camera Preview / Photo Gallery Section -->
+    <androidx.cardview.widget.CardView
+        android:id="@+id/previewCard"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_margin="16dp"
+        app:cardBackgroundColor="#1E1E1E"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="8dp"
+        app:layout_constraintTop_toBottomOf="@id/topBar"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/buttonContainer"
+        app:layout_constraintHeight_percent="0.5">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <!-- Photo Gallery (RecyclerView for thumbnails) -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/photoGallery"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
+                android:layout_height="match_parent"
+                android:padding="8dp"
+                android:clipToPadding="false"
+                android:visibility="gone"/>
 
-                <!-- Photo Preview Image -->
+            <!-- Empty State -->
+            <LinearLayout
+                android:id="@+id/emptyState"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:orientation="vertical"
+                android:gravity="center">
+
                 <ImageView
-                    android:id="@+id/photoPreviewImage"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
-                    android:visibility="gone" />
+                    android:layout_width="80dp"
+                    android:layout_height="80dp"
+                    android:src="@android:drawable/ic_menu_camera"
+                    app:tint="#666666" />
 
-                <!-- Placeholder Content -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="No photos captured yet"
+                    android:textColor="#999999"
+                    android:textSize="16sp"
+                    android:layout_marginTop="16dp"/>
 
-                    <ImageView
-                        android:id="@+id/cameraIcon"
-                        android:layout_width="80dp"
-                        android:layout_height="80dp"
-                        android:layout_marginBottom="16dp"
-                        android:src="@drawable/ic_camera"
-                        app:tint="@color/hintColor" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Take photos to start detection"
+                    android:textColor="#666666"
+                    android:textSize="14sp"
+                    android:layout_marginTop="8dp"/>
 
-                    <TextView
-                        android:id="@+id/placeholderText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Take a picture"
-                        android:textColor="@color/hintColor"
-                        android:textSize="18sp" />
+            </LinearLayout>
 
-                </LinearLayout>
+        </RelativeLayout>
 
-                <!-- Loading Overlay -->
-                <FrameLayout
-                    android:id="@+id/loadingOverlay"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="#80000000"
-                    android:visibility="gone">
+    </androidx.cardview.widget.CardView>
 
-                    <ProgressBar
-                        android:layout_width="60dp"
-                        android:layout_height="60dp"
-                        android:layout_gravity="center"
-                        android:indeterminateTint="@color/white" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:layout_marginTop="80dp"
-                        android:text="Loading..."
-                        android:textColor="@color/white"
-                        android:textSize="16sp" />
-
-                </FrameLayout>
-
-            </RelativeLayout>
-
-        </androidx.cardview.widget.CardView>
+    <!-- Button Container -->
+    <LinearLayout
+        android:id="@+id/buttonContainer"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
         <!-- Take Photo Button -->
         <Button
             android:id="@+id/takePhotoButton"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/button_background"
-            android:drawableLeft="@drawable/ic_camera"
-            android:drawablePadding="12dp"
-            android:gravity="center"
+            android:layout_height="60dp"
             android:text="Take Photo"
-            android:textColor="@color/white"
             android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:textColor="@android:color/white"
+            android:backgroundTint="#6200EE"/>
 
         <!-- Photo Library Button -->
         <Button
             android:id="@+id/photoLibraryButton"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginBottom="24dp"
-            android:background="@drawable/button_outline"
-            android:drawableLeft="@drawable/ic_image"
-            android:drawablePadding="12dp"
+            android:layout_height="60dp"
+            android:layout_marginTop="12dp"
+            android:text="Choose from Gallery"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@android:color/white"
+            android:backgroundTint="#03DAC5"/>
+
+        <!-- Continue Button (Hidden initially) -->
+        <Button
+            android:id="@+id/continueButton"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:layout_marginTop="12dp"
+            android:text="✓  Analyze Photos"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@android:color/white"
+            android:backgroundTint="#4CAF50"
+            android:visibility="gone"/>
+
+        <!-- Instructions -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Tip: Take photos from different angles for better coverage"
+            android:textColor="#999999"
+            android:textSize="13sp"
+            android:layout_marginTop="16dp"
             android:gravity="center"
-            android:text="Photo Library"
-            android:textColor="@color/white"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <!-- Detected Count Text -->
-        <TextView
-            android:id="@+id/detectedCountText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:text="0 students detected"
-            android:textColor="@color/hintColor"
-            android:textSize="16sp"
-            android:layout_marginBottom="8dp" />
-
-        <!-- App Name -->
-        <TextView
-            android:id="@+id/appNameText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:text="RollCall Vision"
-            android:textColor="@color/hintColor"
-            android:textSize="14sp" />
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"/>
 
     </LinearLayout>
 
-</RelativeLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
