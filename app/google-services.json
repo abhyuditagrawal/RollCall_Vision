@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "768309805859",
+    "project_id": "rollcall-vision",
+    "storage_bucket": "rollcall-vision.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:768309805859:android:4c3d1061e2887c1e014296",
+        "android_client_info": {
+          "package_name": "com.vision.rollcall_vision"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDH015nj9k8qYArwx5-tETdcPabgWdvn4k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
