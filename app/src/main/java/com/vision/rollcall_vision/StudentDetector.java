@@ -259,40 +259,62 @@ public class StudentDetector {
     }
 
     /**
-     * Draw bounding boxes on bitmap
+     * Draw bounding boxes on bitmap with SMALL, COMPACT text (70% reduction)
      */
     public Bitmap drawBoundingBoxes(Bitmap bitmap, List<DetectionResult> detections) {
         Bitmap mutableBitmap = bitmap.copy(Bitmap.Config.ARGB_8888, true);
         Canvas canvas = new Canvas(mutableBitmap);
 
+        // ✅ Box paint - 5px thick
         Paint boxPaint = new Paint();
         boxPaint.setColor(Color.GREEN);
         boxPaint.setStyle(Paint.Style.STROKE);
-        boxPaint.setStrokeWidth(5f);
+        boxPaint.setStrokeWidth(2f);
+        boxPaint.setAntiAlias(true);
 
+        // ✅ Text paint - 70% SMALLER (from 28 → 8.4, rounded to 16)
         Paint textPaint = new Paint();
         textPaint.setColor(Color.GREEN);
-        textPaint.setTextSize(40f);
+        textPaint.setTextSize(10f);  // ✅ 70% reduction (was 28f)
         textPaint.setStyle(Paint.Style.FILL);
+        textPaint.setAntiAlias(true);
+        textPaint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
 
+        // ✅ Background paint - COMPACT
         Paint backgroundPaint = new Paint();
         backgroundPaint.setColor(Color.BLACK);
-        backgroundPaint.setAlpha(150);
+        backgroundPaint.setAlpha(180);
+        backgroundPaint.setStyle(Paint.Style.FILL);
 
         for (int i = 0; i < detections.size(); i++) {
             DetectionResult detection = detections.get(i);
 
-            // Draw box
+            // Draw bounding box
             canvas.drawRect(detection.boundingBox, boxPaint);
 
-            // Draw label with background
-            String label = String.format("Student %d (%.0f%%)", i + 1, detection.confidence * 100);
-            float textWidth = textPaint.measureText(label);
-            float textX = detection.boundingBox.left;
-            float textY = detection.boundingBox.top - 10;
+            // ✅ Create COMPACT label
+            String label = String.format("S%d (%.0f%%)", i + 1, detection.confidence * 100);
 
-            canvas.drawRect(textX, textY - 40, textX + textWidth + 10, textY, backgroundPaint);
-            canvas.drawText(label, textX + 5, textY - 10, textPaint);
+            // Measure text dimensions
+            float textWidth = textPaint.measureText(label);
+            float textHeight = textPaint.descent() - textPaint.ascent();
+
+            // ✅ Position label INSIDE the box at the top
+            float textX = detection.boundingBox.left + 6;  // Reduced padding
+            float textY = detection.boundingBox.top + textHeight;
+
+            // ✅ Draw COMPACT background rectangle
+            float padding = 4f;  // Reduced padding
+            canvas.drawRect(
+                    textX - padding,
+                    textY - textHeight + padding,
+                    textX + textWidth + padding,
+                    textY + padding,
+                    backgroundPaint
+            );
+
+            // Draw text on top of background
+            canvas.drawText(label, textX, textY, textPaint);
         }
 
         return mutableBitmap;

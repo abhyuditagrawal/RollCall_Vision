@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.RectF;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
@@ -66,17 +67,21 @@ public class AttendanceCameraActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_attendance_camera);
 
-        // Get student list from intent (optional now)
         studentList = getIntent().getParcelableArrayListExtra("student_list");
 
-        // If no student list provided, create a default one
+        // If no students provided via intent, show error
         if (studentList == null || studentList.isEmpty()) {
-            Log.d(TAG, "No student list provided, using default");
-            studentList = new ArrayList<>();
-            for (int i = 1; i <= 10; i++) {
-                studentList.add(new Student("STU" + i, "Student " + i));
-            }
+            Log.e(TAG, "No students found. Please upload roster first.");
+            new AlertDialog.Builder(this)
+                    .setTitle("No Student Roster")
+                    .setMessage("Please upload your student roster (Excel file) first before taking attendance.")
+                    .setPositiveButton("OK", (dialog, which) -> finish())
+                    .setCancelable(false)
+                    .show();
+            return;
         }
+
+        Log.d(TAG, "Loaded " + studentList.size() + " students for attendance");
 
         // Initialize views
         initializeViews();
@@ -229,7 +234,8 @@ public class AttendanceCameraActivity extends AppCompatActivity {
     }
 
     /**
-     * Process all captured images and aggregate detections
+     * ✅ OPTION 2: Process all captured images and aggregate detections
+     * WITH SCALED BOUNDING BOXES FOR ACCURATE VISUALIZATION
      */
     private void processAllImages() {
         if (capturedBitmaps.isEmpty()) {
@@ -265,12 +271,16 @@ public class AttendanceCameraActivity extends AppCompatActivity {
 
                 Log.d(TAG, "Total detections across all images: " + totalDetections);
 
-                // Use first image for preview (with annotations)
+                // ✅ OPTION 2: Use first image for preview with SCALED bounding boxes
                 Bitmap firstBitmap = capturedBitmaps.get(0);
+
+                // Step 1: Detect on ORIGINAL image (more accurate)
                 List<StudentDetector.DetectionResult> firstDetections =
                         studentDetector.detectStudents(firstBitmap);
 
-                // Resize and annotate first image
+                Log.d(TAG, "First image detections (original): " + firstDetections.size());
+
+                // Step 2: Calculate resize scale
                 int maxWidth = 800;
                 int maxHeight = 600;
                 float scale = Math.min(
@@ -279,11 +289,33 @@ public class AttendanceCameraActivity extends AppCompatActivity {
                 );
                 int newWidth = Math.round(firstBitmap.getWidth() * scale);
                 int newHeight = Math.round(firstBitmap.getHeight() * scale);
+
+                Log.d(TAG, String.format("Resize scale: %.3f (Original: %dx%d → Resized: %dx%d)",
+                        scale, firstBitmap.getWidth(), firstBitmap.getHeight(), newWidth, newHeight));
+
+                // Step 3: Resize the bitmap
                 Bitmap resizedBitmap = Bitmap.createScaledBitmap(firstBitmap, newWidth, newHeight, true);
 
-                // Draw bounding boxes
-                Bitmap annotatedBitmap = studentDetector.drawBoundingBoxes(resizedBitmap, firstDetections);
+                // Step 4: Scale detection coordinates to match resized image
+                List<StudentDetector.DetectionResult> scaledDetections = new ArrayList<>();
+                for (StudentDetector.DetectionResult detection : firstDetections) {
+                    RectF scaledBox = new RectF(
+                            detection.boundingBox.left * scale,
+                            detection.boundingBox.top * scale,
+                            detection.boundingBox.right * scale,
+                            detection.boundingBox.bottom * scale
+                    );
+                    scaledDetections.add(new StudentDetector.DetectionResult(scaledBox, detection.confidence));
+
+                    Log.d(TAG, String.format("Scaled box: (%.1f, %.1f, %.1f, %.1f) conf=%.2f",
+                            scaledBox.left, scaledBox.top, scaledBox.right, scaledBox.bottom, detection.confidence));
+                }
+
+                // Step 5: Draw SCALED bounding boxes on resized image
+                Bitmap annotatedBitmap = studentDetector.drawBoundingBoxes(resizedBitmap, scaledDetections);
                 String imageBase64 = bitmapToBase64Custom(annotatedBitmap, 50);
+
+                Log.d(TAG, "Bounding boxes drawn successfully on resized image");
 
                 // Mark all students as absent initially
                 if (studentList != null && !studentList.isEmpty()) {
