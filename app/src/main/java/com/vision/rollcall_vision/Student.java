@@ -13,11 +13,9 @@ public class Student implements Parcelable {
     private String semester;
     private boolean isPresent;
 
-    // Empty constructor for Firebase
     public Student() {
     }
 
-    // Simple constructor (for backward compatibility)
     public Student(String studentId, String name) {
         this.studentId = studentId;
         this.name = name;
@@ -25,12 +23,11 @@ public class Student implements Parcelable {
         this.isPresent = false;
     }
 
-    // Full constructor (for database)
     public Student(int id, String name, String rollNumber, String email, String department, String semester) {
         this.id = id;
         this.name = name;
         this.rollNumber = rollNumber;
-        this.studentId = rollNumber; // Use roll number as student ID
+        this.studentId = rollNumber;
         this.email = email;
         this.department = department;
         this.semester = semester;
@@ -60,7 +57,6 @@ public class Student implements Parcelable {
         }
     };
 
-    // Getters
     public int getId() { return id; }
     public String getStudentId() { return studentId; }
     public String getName() { return name; }
@@ -70,7 +66,6 @@ public class Student implements Parcelable {
     public String getSemester() { return semester; }
     public boolean isPresent() { return isPresent; }
 
-    // Setters
     public void setId(int id) { this.id = id; }
     public void setStudentId(String studentId) { this.studentId = studentId; }
     public void setName(String name) { this.name = name; }

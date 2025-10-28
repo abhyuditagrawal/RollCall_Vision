@@ -25,7 +25,7 @@ public class AttendanceResultActivity extends AppCompatActivity {
     private ImageView classPhotoImageView;
     private TextView detectedCountText, matchStatusText;
     private CardView resultCard;
-    private Button retakeButton, continueButton; // ✨ CHANGED: "Save" to "Continue"
+    private Button retakeButton, continueButton;
 
     private String userId;
     private String userName;
@@ -42,19 +42,14 @@ public class AttendanceResultActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_attendance_result);
 
-        // Initialize Firebase
         firebaseHelper = new FirebaseHelper();
 
-        // Initialize views
         initViews();
 
-        // Get data from intent
         getDataFromIntent();
 
-        // Display results
         displayResults();
 
-        // Setup listeners
         setupListeners();
     }
 
@@ -64,7 +59,7 @@ public class AttendanceResultActivity extends AppCompatActivity {
         matchStatusText = findViewById(R.id.matchStatusText);
         resultCard = findViewById(R.id.resultCard);
         retakeButton = findViewById(R.id.retakeButton);
-        continueButton = findViewById(R.id.saveButton); // ✨ Using same ID but different purpose
+        continueButton = findViewById(R.id.saveButton);
     }
 
     private void getDataFromIntent() {
@@ -74,7 +69,6 @@ public class AttendanceResultActivity extends AppCompatActivity {
         detectedCount = intent.getIntExtra("detected_count", 0);
         imageBase64 = intent.getStringExtra("image_base64");
 
-        // Get user info
         SessionManager sessionManager = new SessionManager(this);
         User currentUser = sessionManager.getCurrentUser();
         if (currentUser != null) {
@@ -82,19 +76,16 @@ public class AttendanceResultActivity extends AppCompatActivity {
             userName = currentUser.getName();
         }
 
-        // Calculate total students
         if (studentList != null) {
             totalStudents = studentList.size();
         }
 
-        // Check if match
         isMatch = (detectedCount == totalStudents);
 
         Log.d(TAG, "Total: " + totalStudents + ", Detected: " + detectedCount + ", Match: " + isMatch);
     }
 
     private void displayResults() {
-        // Display class photo
         if (imageBase64 != null && !imageBase64.isEmpty()) {
             try {
                 byte[] decodedBytes = Base64.decode(imageBase64, Base64.DEFAULT);
@@ -105,10 +96,8 @@ public class AttendanceResultActivity extends AppCompatActivity {
             }
         }
 
-        // Display count
         detectedCountText.setText("Detected: " + detectedCount + " / Total: " + totalStudents);
 
-        // Display match status
         if (isMatch) {
             matchStatusText.setText("✓ Perfect Match!");
             matchStatusText.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
@@ -122,22 +111,19 @@ public class AttendanceResultActivity extends AppCompatActivity {
 
     private void setupListeners() {
         retakeButton.setOnClickListener(v -> {
-            finish(); // Go back to camera
+            finish();
         });
 
-        // ✨ UPDATED: Navigate to review screen instead of saving directly
         continueButton.setOnClickListener(v -> {
             navigateToReviewScreen();
         });
     }
 
-    // ✨ NEW: Navigate to manual review screen
     private void navigateToReviewScreen() {
-        Intent intent = getIntent(); // Get current intent to pass lecture info
+        Intent intent = getIntent();
 
         Intent reviewIntent = new Intent(this, AttendanceReviewActivity.class);
 
-        // Pass all necessary data
         reviewIntent.putParcelableArrayListExtra("student_list", new ArrayList<>(studentList));
         reviewIntent.putExtra("is_match", isMatch);
         reviewIntent.putExtra("total_students", totalStudents);
@@ -146,13 +132,12 @@ public class AttendanceResultActivity extends AppCompatActivity {
         reviewIntent.putExtra("user_id", userId);
         reviewIntent.putExtra("user_name", userName);
 
-        // Pass lecture info
         reviewIntent.putExtra("lecture_course", intent.getStringExtra("lecture_course"));
         reviewIntent.putExtra("lecture_time", intent.getStringExtra("lecture_time"));
         reviewIntent.putExtra("lecture_room", intent.getStringExtra("lecture_room"));
         reviewIntent.putExtra("lecture_instructor", intent.getStringExtra("lecture_instructor"));
 
         startActivity(reviewIntent);
-        finish(); // Close result activity
+        finish();
     }
 }

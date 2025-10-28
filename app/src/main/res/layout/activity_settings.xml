@@ -12,7 +12,6 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Settings Title -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -23,7 +22,6 @@
             android:layout_marginBottom="24dp"
             android:layout_marginTop="16dp" />
 
-        <!-- Appearance Card (NOT CLICKABLE) -->
         <androidx.cardview.widget.CardView
             android:id="@+id/appearanceCard"
             android:layout_width="match_parent"
@@ -62,7 +60,6 @@
 
         </androidx.cardview.widget.CardView>
 
-        <!-- Notifications Card -->
         <androidx.cardview.widget.CardView
             android:id="@+id/notificationsCard"
             android:layout_width="match_parent"
@@ -101,7 +98,6 @@
 
         </androidx.cardview.widget.CardView>
 
-        <!-- History Retention Card -->
         <androidx.cardview.widget.CardView
             android:id="@+id/historyRetentionCard"
             android:layout_width="match_parent"
@@ -142,7 +138,6 @@
 
         </androidx.cardview.widget.CardView>
 
-        <!-- About Card -->
         <androidx.cardview.widget.CardView
             android:id="@+id/aboutCard"
             android:layout_width="match_parent"
@@ -183,14 +178,12 @@
 
         </androidx.cardview.widget.CardView>
 
-        <!-- Spacer to push Delete Account to bottom -->
         <View
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:minHeight="40dp" />
 
-        <!-- Delete Account Card (RED) -->
         <androidx.cardview.widget.CardView
             android:id="@+id/deleteAccountCard"
             android:layout_width="match_parent"

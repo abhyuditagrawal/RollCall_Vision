@@ -43,16 +43,12 @@ public class AttendanceReviewAdapter extends RecyclerView.Adapter<AttendanceRevi
         holder.studentNameText.setText(student.getName());
         holder.attendanceCheckbox.setChecked(student.isPresent());
 
-        // ✨ CHANGE ENTIRE CARD COLOR based on present/absent
         if (student.isPresent()) {
-            // Present - GREEN card
             holder.studentCard.setCardBackgroundColor(Color.parseColor("#4CAF50"));
         } else {
-            // Absent - RED card
             holder.studentCard.setCardBackgroundColor(Color.parseColor("#F44336"));
         }
 
-        // Handle clicks on the entire card
         View.OnClickListener clickListener = v -> {
             if (listener != null) {
                 listener.onStudentClicked(student, position);

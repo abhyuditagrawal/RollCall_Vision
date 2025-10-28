@@ -56,7 +56,6 @@ public class SessionDetailActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_session_detail);
 
-        // Get session from intent
         session = getIntent().getParcelableExtra("session");
         if (session == null) {
             Toast.makeText(this, "Error loading session", Toast.LENGTH_SHORT).show();
@@ -64,7 +63,6 @@ public class SessionDetailActivity extends AppCompatActivity {
             return;
         }
 
-        // Initialize
         firebaseHelper = new FirebaseHelper();
         initializeViews();
         displaySessionData();
@@ -88,7 +86,6 @@ public class SessionDetailActivity extends AppCompatActivity {
     }
 
     private void displaySessionData() {
-        // Format date and time
         SimpleDateFormat dateFormat = new SimpleDateFormat("EEEE, MMM dd, yyyy", Locale.getDefault());
         SimpleDateFormat timeFormat = new SimpleDateFormat("hh:mm a", Locale.getDefault());
         Date date = new Date(session.getTimestamp());
@@ -96,7 +93,6 @@ public class SessionDetailActivity extends AppCompatActivity {
         dateText.setText(dateFormat.format(date));
         timeText.setText(timeFormat.format(date));
 
-        // Lecture info
         courseText.setText(session.getLectureCourse() != null ?
                 session.getLectureCourse() : "N/A");
         roomText.setText("Room: " + (session.getLectureRoom() != null ?
@@ -104,11 +100,9 @@ public class SessionDetailActivity extends AppCompatActivity {
         instructorText.setText(session.getLectureInstructor() != null ?
                 session.getLectureInstructor() : "N/A");
 
-        // Attendance counts
         totalStudentsText.setText(String.valueOf(session.getTotalStudents()));
         detectedCountText.setText(String.valueOf(session.getDetectedCount()));
 
-        // Status
         if (session.isMatch()) {
             statusText.setText("Match");
             statusText.setTextColor(getResources().getColor(R.color.successGreen, null));
@@ -119,7 +113,6 @@ public class SessionDetailActivity extends AppCompatActivity {
             statusContainer.setBackgroundColor(getResources().getColor(R.color.errorRedLight, null));
         }
 
-        // Load image
         if (session.getImageBase64() != null && !session.getImageBase64().isEmpty()) {
             try {
                 byte[] decodedBytes = Base64.decode(session.getImageBase64(), Base64.DEFAULT);
@@ -130,7 +123,6 @@ public class SessionDetailActivity extends AppCompatActivity {
             }
         }
 
-        // Student list
         if (session.getStudentList() != null && !session.getStudentList().isEmpty()) {
             studentListRecycler.setLayoutManager(new LinearLayoutManager(this));
             adapter = new StudentListAdapter(session.getStudentList());
@@ -143,42 +135,32 @@ public class SessionDetailActivity extends AppCompatActivity {
         deleteButton.setOnClickListener(v -> showDeleteConfirmation());
     }
 
-    /**
-     * Check storage permission and export
-     */
     private void checkPermissionAndExport() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // Android 10+ doesn't need WRITE_EXTERNAL_STORAGE for app-specific directories
             exportToExcel();
         } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 != PackageManager.PERMISSION_GRANTED) {
-            // Request permission for Android 9 and below
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE},
                     STORAGE_PERMISSION_CODE);
         } else {
-            // Permission already granted
             exportToExcel();
         }
     }
     private void exportToExcel() {
         try {
-            // Show loading
             exportButton.setEnabled(false);
             exportButton.setText("Exporting...");
 
-            // Create workbook
             Workbook workbook = new XSSFWorkbook();
             Sheet sheet = workbook.createSheet("Attendance");
 
-            // Create header row with styling
             Row headerRow = sheet.createRow(0);
             headerRow.createCell(0).setCellValue("Roll Number");
             headerRow.createCell(1).setCellValue("Student Name");
             headerRow.createCell(2).setCellValue("Status");
             headerRow.createCell(3).setCellValue("Timestamp");
 
-            // Add student data
             int rowNum = 1;
             if (session.getStudentList() != null && !session.getStudentList().isEmpty()) {
                 SimpleDateFormat timestampFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
@@ -193,24 +175,16 @@ public class SessionDetailActivity extends AppCompatActivity {
                 }
             }
 
-            // REMOVED: Auto-size columns (causes crash on Android)
-            // for (int i = 0; i < 4; i++) {
-            //     sheet.autoSizeColumn(i);
-            // }
+            sheet.setColumnWidth(0, 4000);
+            sheet.setColumnWidth(1, 6000);
+            sheet.setColumnWidth(2, 3000);
+            sheet.setColumnWidth(3, 5000);
 
-            // INSTEAD: Set fixed column widths (works on Android)
-            sheet.setColumnWidth(0, 4000);  // Roll Number column
-            sheet.setColumnWidth(1, 6000);  // Student Name column
-            sheet.setColumnWidth(2, 3000);  // Status column
-            sheet.setColumnWidth(3, 5000);  // Timestamp column
-
-            // Create filename with course name and timestamp
             String courseName = session.getLectureCourse() != null ?
                     session.getLectureCourse().replaceAll("[^a-zA-Z0-9]", "_") : "Attendance";
             SimpleDateFormat fileNameFormat = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault());
             String fileName = "Attendance_" + courseName + "_" + fileNameFormat.format(new Date(session.getTimestamp())) + ".xlsx";
 
-            // Save file to app-specific external directory (no permission needed on Android 10+)
             File file = new File(getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), fileName);
 
             FileOutputStream outputStream = new FileOutputStream(file);
@@ -218,11 +192,9 @@ public class SessionDetailActivity extends AppCompatActivity {
             outputStream.close();
             workbook.close();
 
-            // Reset button
             exportButton.setEnabled(true);
             exportButton.setText("EXPORT TO EXCEL");
 
-            // Show success and offer to share
             Toast.makeText(this, "Exported successfully!", Toast.LENGTH_SHORT).show();
             shareExcelFile(file);
 
@@ -235,9 +207,6 @@ public class SessionDetailActivity extends AppCompatActivity {
     }
 
 
-    /**
-     * Share Excel file using Android share sheet
-     */
     private void shareExcelFile(File file) {
         try {
             Uri fileUri = FileProvider.getUriForFile(

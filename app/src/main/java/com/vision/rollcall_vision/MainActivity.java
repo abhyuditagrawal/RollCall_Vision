@@ -30,7 +30,6 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // Initialize
         sessionManager = new SessionManager(this);
         firebaseHelper = new FirebaseHelper();
         databaseHelper = new DatabaseHelper(this);
@@ -50,7 +49,6 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // ✨ AUTO-SYNC: Sync timetable from cloud when app resumes
         syncTimetableFromCloud();
     }
 
@@ -99,12 +97,6 @@ public class MainActivity extends AppCompatActivity {
         logoutButton.setOnClickListener(v -> showLogoutDialog());
     }
 
-    // ============ ✨ NEW: MULTI-DEVICE SYNC LOGIC ============
-
-    /**
-     * Automatically syncs timetable from cloud when app opens
-     * This ensures all devices have the latest timetable
-     */
     private void syncTimetableFromCloud() {
         if (currentUser == null) {
             Log.d(TAG, "No user logged in, skipping sync");
@@ -119,10 +111,8 @@ public class MainActivity extends AppCompatActivity {
                     public void onSuccess(List<ScheduleItem> cloudSchedule) {
                         Log.d(TAG, "Cloud timetable loaded: " + cloudSchedule.size() + " items");
 
-                        // Get local timetable
                         List<ScheduleItem> localSchedule = databaseHelper.getAllSchedules();
 
-                        // Check if we need to update
                         if (shouldUpdateLocal(localSchedule, cloudSchedule)) {
                             updateLocalTimetable(cloudSchedule);
                             Toast.makeText(MainActivity.this,
@@ -135,28 +125,21 @@ public class MainActivity extends AppCompatActivity {
                     @Override
                     public void onFailure(String error) {
                         Log.d(TAG, "Cloud sync failed or no cloud data: " + error);
-                        // Silently fail - user can still use local data
                     }
                 });
     }
 
-    /**
-     * Check if local timetable needs to be updated
-     */
     private boolean shouldUpdateLocal(List<ScheduleItem> local, List<ScheduleItem> cloud) {
-        // If local is empty but cloud has data, update
         if ((local == null || local.isEmpty()) && !cloud.isEmpty()) {
             Log.d(TAG, "Local is empty, updating from cloud");
             return true;
         }
 
-        // If sizes don't match, update
         if (local.size() != cloud.size()) {
             Log.d(TAG, "Schedule sizes differ, updating from cloud");
             return true;
         }
 
-        // Compare contents (simple check)
         for (int i = 0; i < local.size(); i++) {
             ScheduleItem l = local.get(i);
             ScheduleItem c = cloud.get(i);
@@ -172,30 +155,23 @@ public class MainActivity extends AppCompatActivity {
         return false;
     }
 
-    /**
-     * Update local database with cloud data
-     */
     private void updateLocalTimetable(List<ScheduleItem> cloudSchedule) {
         Log.d(TAG, "Updating local timetable with " + cloudSchedule.size() + " items");
 
-        // Clear local database
         databaseHelper.clearAllSchedules();
 
-        // Insert cloud data
         for (ScheduleItem item : cloudSchedule) {
             databaseHelper.insertSchedule(
                     item.getSubject(),
                     item.getTeacher(),
                     item.getTime(),
-                    item.getTime(), // Using same for start and end time
+                    item.getTime(),
                     item.getDay()
             );
         }
 
         Log.d(TAG, "Local timetable updated successfully");
     }
-
-    // ============ END SYNC LOGIC ============
 
     private void showLogoutDialog() {
         new AlertDialog.Builder(this)

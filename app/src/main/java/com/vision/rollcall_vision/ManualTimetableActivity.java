@@ -48,27 +48,21 @@ public class ManualTimetableActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_manual_timetable);
 
-        // Get user data
         userId = getIntent().getStringExtra("user_id");
         userEmail = getIntent().getStringExtra("user_email");
         userName = getIntent().getStringExtra("user_name");
 
-        // Initialize helpers
         databaseHelper = new DatabaseHelper(this);
         firebaseHelper = new FirebaseHelper();
         sessionManager = new SessionManager(this);
 
-        // Initialize week schedule
         weekSchedule = new HashMap<>();
         initializeWeekSchedule();
 
-        // Initialize views
         initViews();
 
-        // Setup listeners
         setupListeners();
 
-        // Setup swipe to delete
         setupSwipeToDelete();
     }
 
@@ -78,7 +72,6 @@ public class ManualTimetableActivity extends AppCompatActivity {
         addLectureButton = findViewById(R.id.addLectureButton);
         saveTimetableButton = findViewById(R.id.saveTimetableButton);
 
-        // Setup RecyclerView
         scheduleRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         scheduleAdapter = new ScheduleAdapter(weekSchedule.get(currentDay));
         scheduleRecyclerView.setAdapter(scheduleAdapter);
@@ -92,7 +85,6 @@ public class ManualTimetableActivity extends AppCompatActivity {
     }
 
     private void setupListeners() {
-        // Day selection
         dayChipGroup.setOnCheckedChangeListener((group, checkedId) -> {
             Chip selectedChip = findViewById(checkedId);
             if (selectedChip != null) {
@@ -101,10 +93,8 @@ public class ManualTimetableActivity extends AppCompatActivity {
             }
         });
 
-        // Add lecture button
         addLectureButton.setOnClickListener(v -> showAddLectureDialog());
 
-        // Save timetable button
         saveTimetableButton.setOnClickListener(v -> saveTimetable());
     }
 
@@ -138,7 +128,6 @@ public class ManualTimetableActivity extends AppCompatActivity {
 
         AlertDialog dialog = builder.create();
 
-        // Get views from dialog
         TextInputEditText timeEditText = dialogView.findViewById(R.id.timeEditText);
         TextInputEditText subjectEditText = dialogView.findViewById(R.id.subjectEditText);
         TextInputEditText roomEditText = dialogView.findViewById(R.id.roomEditText);
@@ -146,13 +135,10 @@ public class ManualTimetableActivity extends AppCompatActivity {
         Button cancelButton = dialogView.findViewById(R.id.cancelButton);
         Button addButton = dialogView.findViewById(R.id.addButton);
 
-        // Time picker
         timeEditText.setOnClickListener(v -> showTimePicker(timeEditText));
 
-        // Cancel button
         cancelButton.setOnClickListener(v -> dialog.dismiss());
 
-        // Add button
         addButton.setOnClickListener(v -> {
             String time = timeEditText.getText().toString().trim();
             String subject = subjectEditText.getText().toString().trim();
@@ -164,13 +150,11 @@ public class ManualTimetableActivity extends AppCompatActivity {
                 return;
             }
 
-            // Create new schedule item
             ScheduleItem newItem = new ScheduleItem(currentDay, time, subject, room);
             if (!teacher.isEmpty()) {
                 newItem.setTeacher(teacher);
             }
 
-            // Add to current day's schedule
             weekSchedule.get(currentDay).add(newItem);
             scheduleAdapter.notifyItemInserted(weekSchedule.get(currentDay).size() - 1);
 
@@ -188,7 +172,6 @@ public class ManualTimetableActivity extends AppCompatActivity {
                 (view, hourOfDay, minute) -> {
                     String startTime = String.format(Locale.getDefault(), "%02d:%02d", hourOfDay, minute);
 
-                    // Show end time picker
                     TimePickerDialog endTimePicker = new TimePickerDialog(this, R.style.AlertDialogTheme,
                             (view2, endHour, endMinute) -> {
                                 String endTime = String.format(Locale.getDefault(), "%02d:%02d", endHour, endMinute);
@@ -203,7 +186,6 @@ public class ManualTimetableActivity extends AppCompatActivity {
     }
 
     private void saveTimetable() {
-        // Collect all schedule items
         List<ScheduleItem> allItems = new ArrayList<>();
         for (List<ScheduleItem> daySchedule : weekSchedule.values()) {
             allItems.addAll(daySchedule);
@@ -214,19 +196,15 @@ public class ManualTimetableActivity extends AppCompatActivity {
             return;
         }
 
-        // Save to local database
         databaseHelper.saveScheduleItems(allItems);
 
-        // Convert to JSON for Firebase
         String scheduleJson = convertScheduleToJson(allItems);
 
-        // Save to Firebase
         firebaseHelper.saveTimetable(userId, "", scheduleJson, new FirebaseHelper.OnAuthCompleteListener() {
             @Override
             public void onSuccess(String id) {
                 Toast.makeText(ManualTimetableActivity.this, "Timetable saved successfully!", Toast.LENGTH_SHORT).show();
 
-                // Navigate to MainActivity
                 Intent intent = new Intent(ManualTimetableActivity.this, MainActivity.class);
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 startActivity(intent);

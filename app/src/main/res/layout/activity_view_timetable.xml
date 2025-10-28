@@ -10,7 +10,6 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Header -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -70,7 +69,6 @@
 
         </androidx.cardview.widget.CardView>
 
-        <!-- Day Selector -->
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/dayChipGroup"
             android:layout_width="match_parent"
@@ -124,7 +122,6 @@
 
         </com.google.android.material.chip.ChipGroup>
 
-        <!-- RecyclerView -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/scheduleRecyclerView"
             android:layout_width="match_parent"
@@ -132,7 +129,6 @@
             android:layout_weight="1"
             android:padding="16dp" />
 
-        <!-- Empty State -->
         <LinearLayout
             android:id="@+id/emptyStateLayout"
             android:layout_width="match_parent"
@@ -169,7 +165,6 @@
 
     </LinearLayout>
 
-    <!-- FAB -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/addLectureButton"
         android:layout_width="wrap_content"

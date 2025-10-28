@@ -16,7 +16,6 @@ public class LoginActivity extends AppCompatActivity {
     private Button loginButton;
     private TextView forgotPasswordText, signUpText;
 
-    // Firebase and session management
     private FirebaseHelper firebaseHelper;
     private SessionManager sessionManager;
 
@@ -25,24 +24,20 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
 
-        // Initialize Firebase and session
         firebaseHelper = new FirebaseHelper();
         sessionManager = new SessionManager(this);
 
-        // Check if user is already logged in
         if (sessionManager.isLoggedIn()) {
             navigateToMainApp();
             return;
         }
 
-        // Initialize views
         emailEditText = findViewById(R.id.emailEditText);
         passwordEditText = findViewById(R.id.passwordEditText);
         loginButton = findViewById(R.id.loginButton);
         forgotPasswordText = findViewById(R.id.forgotPasswordText);
         signUpText = findViewById(R.id.signUpText);
 
-        // Set click listeners
         loginButton.setOnClickListener(v -> loginUser());
 
         forgotPasswordText.setOnClickListener(v -> {
@@ -61,7 +56,6 @@ public class LoginActivity extends AppCompatActivity {
         String email = emailEditText.getText().toString().trim();
         String password = passwordEditText.getText().toString().trim();
 
-        // Validation
         if (TextUtils.isEmpty(email)) {
             emailEditText.setError("Email is required");
             return;
@@ -72,19 +66,15 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // Show loading state
         loginButton.setEnabled(false);
         loginButton.setText("Logging in...");
 
-        // ✅ FIXED: Changed to login() and OnAuthCompleteListener
         firebaseHelper.login(email, password, new FirebaseHelper.OnAuthCompleteListener() {
             @Override
             public void onSuccess(String userId) {
-                // Get user data from Firestore
                 firebaseHelper.getUserData(userId, new FirebaseHelper.OnUserDataListener() {
                     @Override
                     public void onDataLoaded(String name, String email) {
-                        // Create local session
                         sessionManager.createSession(userId, name, email);
 
                         Toast.makeText(LoginActivity.this,
@@ -126,7 +116,6 @@ public class LoginActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Clear any error messages when returning to this activity
         if (emailEditText != null) emailEditText.setError(null);
         if (passwordEditText != null) passwordEditText.setError(null);
     }

@@ -17,7 +17,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DATABASE_NAME = "rollcall_vision.db";
     private static final int DATABASE_VERSION = 3;
 
-    // Users table
     private static final String TABLE_USERS = "users";
     private static final String COLUMN_USER_ID = "user_id";
     private static final String COLUMN_USER_NAME = "user_name";
@@ -25,7 +24,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COLUMN_USER_PASSWORD = "user_password";
     private static final String COLUMN_CREATED_AT = "created_at";
 
-    // Timetables table
     private static final String TABLE_TIMETABLES = "timetables";
     private static final String COLUMN_TIMETABLE_ID = "timetable_id";
     private static final String COLUMN_TIMETABLE_USER_ID = "user_id";
@@ -33,7 +31,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COLUMN_TIMETABLE_SCHEDULE_JSON = "schedule_json";
     private static final String COLUMN_TIMETABLE_CREATED_AT = "created_at";
 
-    // Schedules table
     private static final String TABLE_SCHEDULES = "schedules";
     private static final String COLUMN_SCHEDULE_ID = "id";
     private static final String COLUMN_SCHEDULE_DAY = "day";
@@ -42,7 +39,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COLUMN_SCHEDULE_ROOM = "room";
     private static final String COLUMN_SCHEDULE_TEACHER = "teacher";
 
-    // SQL to create users table
     private static final String CREATE_USER_TABLE = "CREATE TABLE " + TABLE_USERS + "("
             + COLUMN_USER_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
             + COLUMN_USER_NAME + " TEXT,"
@@ -51,7 +47,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             + COLUMN_CREATED_AT + " DATETIME DEFAULT CURRENT_TIMESTAMP"
             + ")";
 
-    // SQL to create timetables table
     private static final String CREATE_TIMETABLE_TABLE = "CREATE TABLE " + TABLE_TIMETABLES + "("
             + COLUMN_TIMETABLE_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
             + COLUMN_TIMETABLE_USER_ID + " INTEGER,"
@@ -62,7 +57,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             + TABLE_USERS + "(" + COLUMN_USER_ID + ")"
             + ")";
 
-    // SQL to create schedules table
     private static final String CREATE_SCHEDULES_TABLE = "CREATE TABLE " + TABLE_SCHEDULES + "("
             + COLUMN_SCHEDULE_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
             + COLUMN_SCHEDULE_DAY + " TEXT,"
@@ -86,12 +80,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) {
-            // Add schedules table
             db.execSQL(CREATE_SCHEDULES_TABLE);
         }
     }
 
-    // Hash password for security
     private String hashPassword(String password) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
@@ -107,11 +99,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-    // ============ USER METHODS ============
-
-    /**
-     * Add new user
-     */
     public long addUser(String name, String email, String password) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -123,9 +110,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result;
     }
 
-    /**
-     * Check if user exists
-     */
     public boolean checkUser(String email, String password) {
         SQLiteDatabase db = this.getReadableDatabase();
         String[] columns = {COLUMN_USER_ID};
@@ -138,9 +122,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return cursorCount > 0;
     }
 
-    /**
-     * Check if email already exists
-     */
     public boolean checkEmail(String email) {
         SQLiteDatabase db = this.getReadableDatabase();
         String[] columns = {COLUMN_USER_ID};
@@ -153,9 +134,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return cursorCount > 0;
     }
 
-    /**
-     * Get user details by email
-     */
     public User getUserByEmail(String email) {
         SQLiteDatabase db = this.getReadableDatabase();
         String[] columns = {COLUMN_USER_ID, COLUMN_USER_NAME, COLUMN_USER_EMAIL};
@@ -175,11 +153,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return user;
     }
 
-    // ============ TIMETABLE METHODS ============
-
-    /**
-     * Save timetable
-     */
     public long saveTimetable(String userId, String imagePath, String scheduleJson) {
         SQLiteDatabase db = this.getWritableDatabase();
         int userIdInt;
@@ -200,9 +173,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result;
     }
 
-    /**
-     * Get user's timetable
-     */
     public Timetable getUserTimetable(String userId) {
         SQLiteDatabase db = this.getReadableDatabase();
         int userIdInt;
@@ -231,11 +201,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return timetable;
     }
 
-    // ============ SCHEDULE METHODS ============
-
-    /**
-     * Get all schedule items from database
-     */
     public List<ScheduleItem> getAllSchedules() {
         List<ScheduleItem> scheduleList = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
@@ -272,9 +237,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return scheduleList;
     }
 
-    /**
-     * Insert a new schedule item
-     */
     public long insertSchedule(String subject, String teacher, String startTime, String endTime, String day) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -291,10 +253,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result;
     }
 
-    /**
-     * Save multiple schedule items at once
-     * Clears existing schedules and inserts new ones
-     */
     public void saveScheduleItems(List<ScheduleItem> scheduleList) {
         if (scheduleList == null || scheduleList.isEmpty()) {
             return;
@@ -302,10 +260,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         SQLiteDatabase db = this.getWritableDatabase();
 
-        // Clear existing schedules first
         db.delete(TABLE_SCHEDULES, null, null);
 
-        // Insert all new schedule items
         for (ScheduleItem item : scheduleList) {
             ContentValues values = new ContentValues();
             values.put(COLUMN_SCHEDULE_DAY, item.getDay());
@@ -313,7 +269,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             values.put(COLUMN_SCHEDULE_SUBJECT, item.getSubject());
             values.put(COLUMN_SCHEDULE_ROOM, item.getRoom());
 
-            // Handle teacher (might be null)
             if (item.getTeacher() != null) {
                 values.put(COLUMN_SCHEDULE_TEACHER, item.getTeacher());
             } else {
@@ -326,9 +281,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.close();
     }
 
-    /**
-     * Add a single schedule item
-     */
     public long addScheduleItem(ScheduleItem item) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -345,9 +297,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result;
     }
 
-    /**
-     * Update an existing schedule item
-     */
     public int updateScheduleItem(ScheduleItem item) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -365,9 +314,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result;
     }
 
-    /**
-     * Delete a schedule item
-     */
     public void deleteScheduleItem(ScheduleItem item) {
         SQLiteDatabase db = this.getWritableDatabase();
         db.delete(TABLE_SCHEDULES, COLUMN_SCHEDULE_ID + " = ?",
@@ -375,32 +321,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.close();
     }
 
-    /**
-     * Clear all schedule items
-     */
     public void clearAllSchedules() {
         SQLiteDatabase db = this.getWritableDatabase();
         db.delete(TABLE_SCHEDULES, null, null);
         db.close();
     }
 
-    /**
-     * Clear schedule (alias for clearAllSchedules)
-     */
     public void clearSchedule() {
         clearAllSchedules();
     }
 
-    // ============ ✨ NEW: DELETE ALL DATA (FOR ACCOUNT DELETION) ============
-
-    /**
-     * Delete all data from local database
-     * Used when user deletes their account permanently
-     */
     public void deleteAllData() {
         SQLiteDatabase db = this.getWritableDatabase();
         try {
-            // Delete all data from all tables
             db.delete(TABLE_SCHEDULES, null, null);
             db.delete(TABLE_TIMETABLES, null, null);
             db.delete(TABLE_USERS, null, null);

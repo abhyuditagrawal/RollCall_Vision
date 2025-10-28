@@ -5,14 +5,12 @@
     android:layout_height="match_parent"
     android:background="@color/darkBackground">
 
-    <!-- RecyclerView for students list -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerViewStudents"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:padding="16dp" />
 
-    <!-- Floating Action Button to add student -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddStudent"
         android:layout_width="wrap_content"
@@ -24,7 +22,6 @@
         app:tint="@color/white"
         app:backgroundTint="@color/primaryBlue" />
 
-    <!-- Empty state message -->
     <TextView
         android:id="@+id/emptyStateText"
         android:layout_width="wrap_content"

@@ -37,19 +37,14 @@ public class AttendanceReviewActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_attendance_review);
 
-        // Initialize Firebase
         firebaseHelper = new FirebaseHelper();
 
-        // Initialize views
         initViews();
 
-        // Get data from intent
         getIntentData();
 
-        // Setup UI based on match/mismatch
         setupUI();
 
-        // Setup listeners
         setupListeners();
     }
 
@@ -78,37 +73,29 @@ public class AttendanceReviewActivity extends AppCompatActivity {
     }
 
     private void setupUI() {
-        // Show count
         countText.setText("Detected: " + detectedCount + " / Total: " + totalStudents);
 
-        // Setup status and default attendance based on match/mismatch
         if (isMatch) {
-            // MATCH - All students marked present (green) by default
             statusText.setText("✓ Match - All Present");
             statusText.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
             instructionText.setText("All students marked present. Tap any student to mark them absent.");
 
-            // Mark all as present
             for (Student student : studentList) {
                 student.setPresent(true);
             }
         } else {
-            // MISMATCH - All students marked absent (red) by default
             statusText.setText("✗ Mismatch - Review Required");
             statusText.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
             instructionText.setText("Please manually mark who is present by tapping on their names.");
 
-            // Mark all as absent
             for (Student student : studentList) {
                 student.setPresent(false);
             }
         }
 
-        // Setup RecyclerView
         reviewAdapter = new AttendanceReviewAdapter(studentList, new AttendanceReviewAdapter.OnStudentClickListener() {
             @Override
             public void onStudentClicked(Student student, int position) {
-                // Toggle attendance
                 student.setPresent(!student.isPresent());
                 reviewAdapter.notifyItemChanged(position);
 
@@ -126,14 +113,12 @@ public class AttendanceReviewActivity extends AppCompatActivity {
     }
 
     private void saveAttendance() {
-        // Get lecture info from intent
         Intent intent = getIntent();
         String lectureCourse = intent.getStringExtra("lecture_course");
         String lectureTime = intent.getStringExtra("lecture_time");
         String lectureRoom = intent.getStringExtra("lecture_room");
         String lectureInstructor = intent.getStringExtra("lecture_instructor");
 
-        // Create attendance session with current present/absent status
         AttendanceSession session = new AttendanceSession(
                 userId,
                 userName != null ? userName : "Unknown",
@@ -142,27 +127,23 @@ public class AttendanceReviewActivity extends AppCompatActivity {
                 detectedCount,
                 isMatch,
                 imageBase64,
-                new ArrayList<>(studentList) // Use updated list with manual changes
+                new ArrayList<>(studentList)
         );
 
-        // Set lecture info
         session.setLectureCourse(lectureCourse);
         session.setLectureTime(lectureTime);
         session.setLectureRoom(lectureRoom);
         session.setLectureInstructor(lectureInstructor);
 
-        // Disable button and show loading
         saveAttendanceButton.setEnabled(false);
         saveAttendanceButton.setText("Saving...");
 
-        // Save to Firebase
         firebaseHelper.saveAttendanceSession(session, new FirebaseHelper.OnSaveListener() {
             @Override
             public void onSuccess() {
                 Toast.makeText(AttendanceReviewActivity.this,
                         "Attendance saved successfully!", Toast.LENGTH_SHORT).show();
 
-                // Navigate to session detail or main activity
                 Intent resultIntent = new Intent(AttendanceReviewActivity.this, MainActivity.class);
                 resultIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 startActivity(resultIntent);
@@ -180,7 +161,6 @@ public class AttendanceReviewActivity extends AppCompatActivity {
     }
 
     private void retakePhoto() {
-        // Go back to camera activity
         finish();
     }
 }

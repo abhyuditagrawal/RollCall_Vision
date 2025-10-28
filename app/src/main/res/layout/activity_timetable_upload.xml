@@ -12,7 +12,6 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Header -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -30,7 +29,6 @@
             android:textSize="14sp"
             android:layout_marginBottom="24dp" />
 
-        <!-- Upload Section (Initially Visible) -->
         <LinearLayout
             android:id="@+id/uploadSection"
             android:layout_width="match_parent"
@@ -85,7 +83,6 @@
 
             </androidx.cardview.widget.CardView>
 
-            <!-- Upload Button -->
             <Button
                 android:id="@+id/selectImageButton"
                 android:layout_width="match_parent"
@@ -97,7 +94,6 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="16dp" />
 
-            <!-- ✨ NEW: Manual Entry Button -->
             <Button
                 android:id="@+id/manualEntryButton"
                 android:layout_width="match_parent"
@@ -110,7 +106,6 @@
 
         </LinearLayout>
 
-        <!-- Preview Section (Initially Hidden) -->
         <LinearLayout
             android:id="@+id/previewSection"
             android:layout_width="match_parent"
@@ -135,7 +130,6 @@
 
             </androidx.cardview.widget.CardView>
 
-            <!-- Process Button -->
             <Button
                 android:id="@+id/processButton"
                 android:layout_width="match_parent"
@@ -147,7 +141,6 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="16dp" />
 
-            <!-- Progress Bar -->
             <ProgressBar
                 android:id="@+id/uploadProgressBar"
                 style="?android:attr/progressBarStyleHorizontal"
@@ -156,7 +149,6 @@
                 android:visibility="gone"
                 android:layout_marginBottom="8dp" />
 
-            <!-- Progress Text -->
             <TextView
                 android:id="@+id/uploadProgressText"
                 android:layout_width="wrap_content"
@@ -168,7 +160,6 @@
 
         </LinearLayout>
 
-        <!-- Schedule Section (Initially Hidden) -->
         <LinearLayout
             android:id="@+id/scheduleSection"
             android:layout_width="match_parent"
@@ -191,7 +182,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="16dp" />
 
-            <!-- Done Button -->
             <Button
                 android:id="@+id/doneButton"
                 android:layout_width="match_parent"

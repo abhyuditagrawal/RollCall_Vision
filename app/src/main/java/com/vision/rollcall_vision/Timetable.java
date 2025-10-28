@@ -2,12 +2,11 @@ package com.vision.rollcall_vision;
 
 public class Timetable {
     private int id;
-    private String userId;  // Changed from int to String for Firebase compatibility
+    private String userId;
     private String imagePath;
     private String scheduleJson;
 
     public Timetable() {
-        // Empty constructor needed for Firebase
     }
 
     public Timetable(int id, String userId, String imagePath, String scheduleJson) {
@@ -17,15 +16,13 @@ public class Timetable {
         this.scheduleJson = scheduleJson;
     }
 
-    // Getters
     public int getId() { return id; }
-    public String getUserId() { return userId; }  // Now returns String
+    public String getUserId() { return userId; }
     public String getImagePath() { return imagePath; }
     public String getScheduleJson() { return scheduleJson; }
 
-    // Setters
     public void setId(int id) { this.id = id; }
-    public void setUserId(String userId) { this.userId = userId; }  // Now accepts String
+    public void setUserId(String userId) { this.userId = userId; }
     public void setImagePath(String imagePath) { this.imagePath = imagePath; }
     public void setScheduleJson(String scheduleJson) { this.scheduleJson = scheduleJson; }
 

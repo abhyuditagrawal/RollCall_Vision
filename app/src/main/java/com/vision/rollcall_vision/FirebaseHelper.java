@@ -36,7 +36,6 @@ public class FirebaseHelper {
         this.database = FirebaseDatabase.getInstance().getReference();
     }
 
-    // Authentication Methods
     public void signUp(String email, String password, String name, OnAuthCompleteListener listener) {
         auth.createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener(task -> {
@@ -94,7 +93,6 @@ public class FirebaseHelper {
                 .addOnFailureListener(e -> listener.onFailure(e.getMessage()));
     }
 
-    // User Data Methods
     public void getUserData(String userId, OnUserDataListener listener) {
         db.collection("users").document(userId)
                 .get()
@@ -110,7 +108,6 @@ public class FirebaseHelper {
                 .addOnFailureListener(e -> listener.onError(e.getMessage()));
     }
 
-    // Timetable Methods
     public void uploadTimetableImage(String userId, Uri imageUri, OnImageUploadListener listener) {
         StorageReference imageRef = storage.getReference()
                 .child("timetables/" + userId + "/" + System.currentTimeMillis() + ".jpg");
@@ -151,11 +148,6 @@ public class FirebaseHelper {
                 });
     }
 
-    // ============ ✨ NEW: TIMETABLE CLOUD SYNC METHODS ============
-
-    /**
-     * Save timetable schedule to Firebase Realtime Database
-     */
     public void saveTimetableToCloud(String userId, List<ScheduleItem> scheduleList, OnSaveListener listener) {
         if (userId == null || scheduleList == null || scheduleList.isEmpty()) {
             listener.onFailure("Invalid data");
@@ -164,7 +156,6 @@ public class FirebaseHelper {
 
         DatabaseReference timetableRef = database.child("timetables").child(userId);
 
-        // Convert schedule list to map
         Map<String, Object> timetableData = new HashMap<>();
         for (int i = 0; i < scheduleList.size(); i++) {
             ScheduleItem item = scheduleList.get(i);
@@ -191,9 +182,6 @@ public class FirebaseHelper {
                 });
     }
 
-    /**
-     * Load timetable schedule from Firebase Realtime Database
-     */
     public void loadTimetableFromCloud(String userId, OnTimetableLoadListener listener) {
         if (userId == null) {
             listener.onFailure("Invalid user ID");
@@ -209,7 +197,6 @@ public class FirebaseHelper {
                     List<ScheduleItem> scheduleList = new ArrayList<>();
 
                     for (DataSnapshot itemSnapshot : snapshot.getChildren()) {
-                        // Skip metadata fields
                         if (itemSnapshot.getKey().equals("lastUpdated") ||
                                 itemSnapshot.getKey().equals("totalItems")) {
                             continue;
@@ -244,9 +231,6 @@ public class FirebaseHelper {
         });
     }
 
-    /**
-     * Delete timetable from Firebase Realtime Database
-     */
     public void deleteTimetableFromCloud(String userId, OnSaveListener listener) {
         if (userId == null) {
             listener.onFailure("Invalid user ID");
@@ -266,7 +250,6 @@ public class FirebaseHelper {
                 });
     }
 
-    // Attendance Session Methods
     public void saveAttendanceSession(AttendanceSession session, OnSaveListener listener) {
         Map<String, Object> sessionData = new HashMap<>();
         sessionData.put("userId", session.getUserId());
@@ -367,7 +350,6 @@ public class FirebaseHelper {
                 });
     }
 
-    // Callback Interfaces
     public interface OnAuthCompleteListener {
         void onSuccess(String userId);
         void onFailure(String error);
@@ -393,7 +375,6 @@ public class FirebaseHelper {
         void onError(String error);
     }
 
-    // ✨ NEW: Listener for timetable load operations
     public interface OnTimetableLoadListener {
         void onSuccess(List<ScheduleItem> scheduleList);
         void onFailure(String error);

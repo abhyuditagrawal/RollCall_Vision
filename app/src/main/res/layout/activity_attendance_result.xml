@@ -12,7 +12,6 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <!-- Class Photo -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="300dp"
@@ -28,7 +27,6 @@
 
         </androidx.cardview.widget.CardView>
 
-        <!-- Result Card -->
         <androidx.cardview.widget.CardView
             android:id="@+id/resultCard"
             android:layout_width="match_parent"
@@ -68,7 +66,6 @@
 
         </androidx.cardview.widget.CardView>
 
-        <!-- Buttons -->
         <Button
             android:id="@+id/retakeButton"
             android:layout_width="match_parent"

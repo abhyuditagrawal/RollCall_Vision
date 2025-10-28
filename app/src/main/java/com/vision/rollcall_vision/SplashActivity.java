@@ -17,23 +17,19 @@ public class SplashActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        // Handle the splash screen transition for Android 12+
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
 
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
 
-        // Initialize views
         progressBar = findViewById(R.id.progressBar);
         statusText = findViewById(R.id.statusText);
         progressPercentage = findViewById(R.id.progressPercentage);
 
-        // Start the progress animation
         startProgressAnimation();
     }
 
     private void startProgressAnimation() {
-        // Simulate loading process
         Thread progressThread = new Thread(new Runnable() {
             @Override
             public void run() {
@@ -50,20 +46,18 @@ public class SplashActivity extends AppCompatActivity {
                     });
 
                     try {
-                        // Sleep for 35ms to create smooth animation (total ~3.5 seconds)
                         Thread.sleep(35);
                     } catch (InterruptedException e) {
                         e.printStackTrace();
                     }
                 }
 
-                // Navigate to main activity after loading is complete
                 handler.postDelayed(new Runnable() {
                     @Override
                     public void run() {
                         navigateToMainActivity();
                     }
-                }, 500); // Small delay after completion
+                }, 500);
             }
         });
 
@@ -85,11 +79,10 @@ public class SplashActivity extends AppCompatActivity {
     }
 
     private void navigateToMainActivity() {
-        Intent intent = new Intent(SplashActivity.this, LoginActivity.class);  // Changed to LoginActivity
+        Intent intent = new Intent(SplashActivity.this, LoginActivity.class);
         startActivity(intent);
         finish();
 
-        // Add smooth transition animation
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }
 

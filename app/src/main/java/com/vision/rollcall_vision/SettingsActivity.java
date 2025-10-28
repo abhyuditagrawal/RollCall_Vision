@@ -31,29 +31,23 @@ public class SettingsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
 
-        // Initialize
         sharedPreferences = getSharedPreferences("AppSettings", MODE_PRIVATE);
         firebaseAuth = FirebaseAuth.getInstance();
         firestore = FirebaseFirestore.getInstance();
         databaseHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
 
-        // Initialize views
         notificationsCard = findViewById(R.id.notificationsCard);
         historyRetentionCard = findViewById(R.id.historyRetentionCard);
         aboutCard = findViewById(R.id.aboutCard);
         deleteAccountCard = findViewById(R.id.deleteAccountCard);
 
-        // Set click listeners
         notificationsCard.setOnClickListener(v -> showNotificationsDialog());
         historyRetentionCard.setOnClickListener(v -> showHistoryRetentionDialog());
         aboutCard.setOnClickListener(v -> showAboutDialog());
         deleteAccountCard.setOnClickListener(v -> showDeleteAccountWarning());
     }
 
-    /**
-     * Show notifications settings dialog
-     */
     private void showNotificationsDialog() {
         boolean notificationsEnabled = sharedPreferences.getBoolean("notifications_enabled", true);
 
@@ -71,12 +65,9 @@ public class SettingsActivity extends AppCompatActivity {
                 .show();
     }
 
-    /**
-     * Show history retention settings dialog
-     */
     private void showHistoryRetentionDialog() {
         String[] options = {"7 Days", "15 Days", "30 Days", "90 Days", "Never Delete"};
-        int currentSelection = sharedPreferences.getInt("history_retention_days", 2); // Default 30 days
+        int currentSelection = sharedPreferences.getInt("history_retention_days", 2);
 
         new AlertDialog.Builder(this)
                 .setTitle("History Retention")
@@ -89,9 +80,6 @@ public class SettingsActivity extends AppCompatActivity {
                 .show();
     }
 
-    /**
-     * Show about app dialog
-     */
     private void showAboutDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("About RollCall Vision")
@@ -126,9 +114,6 @@ public class SettingsActivity extends AppCompatActivity {
                 .show();
     }
 
-    /**
-     * Show password confirmation dialog (Step 2)
-     */
     private void showPasswordConfirmation() {
         FirebaseUser user = firebaseAuth.getCurrentUser();
         if (user == null) {
@@ -157,9 +142,6 @@ public class SettingsActivity extends AppCompatActivity {
                 .show();
     }
 
-    /**
-     * Verify password and show final confirmation (Step 3)
-     */
     private void verifyPasswordAndShowFinalConfirmation(FirebaseUser user, String password) {
         String email = user.getEmail();
         if (email == null) {
@@ -167,11 +149,9 @@ public class SettingsActivity extends AppCompatActivity {
             return;
         }
 
-        // Re-authenticate user
         AuthCredential credential = EmailAuthProvider.getCredential(email, password);
         user.reauthenticate(credential)
                 .addOnSuccessListener(aVoid -> {
-                    // Password correct, show final confirmation
                     showFinalConfirmation(user);
                 })
                 .addOnFailureListener(e -> {
@@ -195,24 +175,18 @@ public class SettingsActivity extends AppCompatActivity {
     private void deleteAccount(FirebaseUser user) {
         String userId = user.getUid();
 
-        // Show progress
         Toast.makeText(this, "Deleting account...", Toast.LENGTH_SHORT).show();
 
-        // Step 1: Delete Firestore data
         deleteFirestoreData(userId, () -> {
-            // Step 2: Delete local database
             databaseHelper.deleteAllData();
 
-            // Step 3: Clear SharedPreferences
             sharedPreferences.edit().clear().apply();
             sessionManager.logout();
 
-            // Step 4: Delete Firebase Auth account
             user.delete()
                     .addOnSuccessListener(aVoid -> {
                         Toast.makeText(this, "Account deleted successfully", Toast.LENGTH_LONG).show();
 
-                        // Redirect to login
                         Intent intent = new Intent(SettingsActivity.this, LoginActivity.class);
                         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                         startActivity(intent);
@@ -224,7 +198,6 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
     private void deleteFirestoreData(String userId, Runnable onComplete) {
-        // Delete attendance sessions
         firestore.collection("attendance_sessions")
                 .whereEqualTo("userId", userId)
                 .get()
@@ -233,7 +206,6 @@ public class SettingsActivity extends AppCompatActivity {
                         document.getReference().delete();
                     }
 
-                    // Delete timetables
                     firestore.collection("timetables")
                             .whereEqualTo("userId", userId)
                             .get()
@@ -242,16 +214,15 @@ public class SettingsActivity extends AppCompatActivity {
                                     document.getReference().delete();
                                 }
 
-                                // Delete user profile
                                 firestore.collection("users")
                                         .document(userId)
                                         .delete()
                                         .addOnSuccessListener(aVoid -> onComplete.run())
-                                        .addOnFailureListener(e -> onComplete.run()); // Continue even if fails
+                                        .addOnFailureListener(e -> onComplete.run());
                             })
-                            .addOnFailureListener(e -> onComplete.run()); // Continue even if fails
+                            .addOnFailureListener(e -> onComplete.run());
                 })
-                .addOnFailureListener(e -> onComplete.run()); // Continue even if fails
+                .addOnFailureListener(e -> onComplete.run());
     }
 
     @Override

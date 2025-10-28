@@ -34,7 +34,6 @@ import java.util.List;
 public class AttendanceCameraActivity extends AppCompatActivity {
     private static final String TAG = "AttendanceCamera";
 
-    // Maximum photos allowed
     private static final int MAX_PHOTOS = 10;
 
     private Button takePhotoButton;
@@ -47,19 +46,15 @@ public class AttendanceCameraActivity extends AppCompatActivity {
 
     private ArrayList<Student> studentList;
 
-    // List of captured bitmaps
     private ArrayList<Bitmap> capturedBitmaps = new ArrayList<>();
 
-    // PyTorch student detector
     private StudentDetector studentDetector;
 
-    // Activity Result Launchers
     private ActivityResultLauncher<Void> cameraLauncher;
     private ActivityResultLauncher<String> galleryLauncher;
     private ActivityResultLauncher<String> cameraPermissionLauncher;
     private ActivityResultLauncher<String> storagePermissionLauncher;
 
-    // Photo gallery adapter
     private PhotoGalleryAdapter photoAdapter;
 
     @Override
@@ -69,7 +64,6 @@ public class AttendanceCameraActivity extends AppCompatActivity {
 
         studentList = getIntent().getParcelableArrayListExtra("student_list");
 
-        // If no students provided via intent, show error
         if (studentList == null || studentList.isEmpty()) {
             Log.e(TAG, "No students found. Please upload roster first.");
             new AlertDialog.Builder(this)
@@ -83,34 +77,24 @@ public class AttendanceCameraActivity extends AppCompatActivity {
 
         Log.d(TAG, "Loaded " + studentList.size() + " students for attendance");
 
-        // Initialize views
         initializeViews();
 
-        // Setup photo gallery
         setupPhotoGallery();
 
-        // Initialize PyTorch student detector
         initializeStudentDetector();
 
-        // Initialize activity result launchers
         initializeActivityLaunchers();
 
-        // Initialize permission launchers
         initializePermissionLaunchers();
 
-        // Set button click listeners
         takePhotoButton.setOnClickListener(v -> handleTakePhoto());
         photoLibraryButton.setOnClickListener(v -> handlePhotoLibrary());
         continueButton.setOnClickListener(v -> processAllImages());
 
-        // Initially hide continue button
         continueButton.setVisibility(View.GONE);
         updatePhotoCount();
     }
 
-    /**
-     * Initialize all views
-     */
     private void initializeViews() {
         takePhotoButton = findViewById(R.id.takePhotoButton);
         photoLibraryButton = findViewById(R.id.photoLibraryButton);
@@ -120,22 +104,15 @@ public class AttendanceCameraActivity extends AppCompatActivity {
         emptyState = findViewById(R.id.emptyState);
     }
 
-    /**
-     * Setup photo gallery RecyclerView
-     */
     private void setupPhotoGallery() {
         photoAdapter = new PhotoGalleryAdapter(capturedBitmaps, this::removePhoto);
         photoGallery.setLayoutManager(new GridLayoutManager(this, 3));
         photoGallery.setAdapter(photoAdapter);
     }
 
-    /**
-     * Update photo count display
-     */
     private void updatePhotoCount() {
         photoCountText.setText(String.format("%d/%d", capturedBitmaps.size(), MAX_PHOTOS));
 
-        // Show/hide empty state
         if (capturedBitmaps.size() > 0) {
             emptyState.setVisibility(View.GONE);
             photoGallery.setVisibility(View.VISIBLE);
@@ -146,10 +123,8 @@ public class AttendanceCameraActivity extends AppCompatActivity {
             continueButton.setVisibility(View.GONE);
         }
 
-        // Disable take photo if max reached
         takePhotoButton.setEnabled(capturedBitmaps.size() < MAX_PHOTOS);
 
-        // Update button text
         if (capturedBitmaps.size() >= MAX_PHOTOS) {
             takePhotoButton.setText("📷  Maximum Photos Reached");
         } else {
@@ -157,9 +132,6 @@ public class AttendanceCameraActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * Remove photo from gallery
-     */
     private void removePhoto(int position) {
         if (position >= 0 && position < capturedBitmaps.size()) {
             capturedBitmaps.remove(position);
@@ -170,9 +142,6 @@ public class AttendanceCameraActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * Initialize PyTorch student detector
-     */
     private void initializeStudentDetector() {
         try {
             studentDetector = new StudentDetector(this);
@@ -184,7 +153,6 @@ public class AttendanceCameraActivity extends AppCompatActivity {
     }
 
     private void initializeActivityLaunchers() {
-        // Camera launcher
         cameraLauncher = registerForActivityResult(
                 new ActivityResultContracts.TakePicturePreview(),
                 result -> {
@@ -196,7 +164,6 @@ public class AttendanceCameraActivity extends AppCompatActivity {
                     }
                 });
 
-        // Gallery launcher
         galleryLauncher = registerForActivityResult(
                 new ActivityResultContracts.GetContent(),
                 result -> {
@@ -214,9 +181,6 @@ public class AttendanceCameraActivity extends AppCompatActivity {
                 });
     }
 
-    /**
-     * Add captured image to gallery
-     */
     private void addCapturedImage(Bitmap bitmap) {
         if (capturedBitmaps.size() >= MAX_PHOTOS) {
             Toast.makeText(this, "Maximum " + MAX_PHOTOS + " photos reached", Toast.LENGTH_SHORT).show();
@@ -233,10 +197,6 @@ public class AttendanceCameraActivity extends AppCompatActivity {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 
-    /**
-     * ✅ OPTION 2: Process all captured images and aggregate detections
-     * WITH SCALED BOUNDING BOXES FOR ACCURATE VISUALIZATION
-     */
     private void processAllImages() {
         if (capturedBitmaps.isEmpty()) {
             Toast.makeText(this, "Please capture at least one photo", Toast.LENGTH_SHORT).show();
@@ -246,18 +206,15 @@ public class AttendanceCameraActivity extends AppCompatActivity {
         Log.d(TAG, "Processing " + capturedBitmaps.size() + " images");
         Toast.makeText(this, "Detecting students from all photos...", Toast.LENGTH_SHORT).show();
 
-        // Disable buttons during processing
         takePhotoButton.setEnabled(false);
         photoLibraryButton.setEnabled(false);
         continueButton.setEnabled(false);
 
-        // Run detection in background thread
         new Thread(() -> {
             try {
                 int totalDetections = 0;
                 List<StudentDetector.DetectionResult> allDetections = new ArrayList<>();
 
-                // Process each image and aggregate detections
                 for (int i = 0; i < capturedBitmaps.size(); i++) {
                     Bitmap bitmap = capturedBitmaps.get(i);
                     List<StudentDetector.DetectionResult> detections = studentDetector.detectStudents(bitmap);
@@ -271,16 +228,13 @@ public class AttendanceCameraActivity extends AppCompatActivity {
 
                 Log.d(TAG, "Total detections across all images: " + totalDetections);
 
-                // ✅ OPTION 2: Use first image for preview with SCALED bounding boxes
                 Bitmap firstBitmap = capturedBitmaps.get(0);
 
-                // Step 1: Detect on ORIGINAL image (more accurate)
                 List<StudentDetector.DetectionResult> firstDetections =
                         studentDetector.detectStudents(firstBitmap);
 
                 Log.d(TAG, "First image detections (original): " + firstDetections.size());
 
-                // Step 2: Calculate resize scale
                 int maxWidth = 800;
                 int maxHeight = 600;
                 float scale = Math.min(
@@ -293,10 +247,8 @@ public class AttendanceCameraActivity extends AppCompatActivity {
                 Log.d(TAG, String.format("Resize scale: %.3f (Original: %dx%d → Resized: %dx%d)",
                         scale, firstBitmap.getWidth(), firstBitmap.getHeight(), newWidth, newHeight));
 
-                // Step 3: Resize the bitmap
                 Bitmap resizedBitmap = Bitmap.createScaledBitmap(firstBitmap, newWidth, newHeight, true);
 
-                // Step 4: Scale detection coordinates to match resized image
                 List<StudentDetector.DetectionResult> scaledDetections = new ArrayList<>();
                 for (StudentDetector.DetectionResult detection : firstDetections) {
                     RectF scaledBox = new RectF(
@@ -311,27 +263,23 @@ public class AttendanceCameraActivity extends AppCompatActivity {
                             scaledBox.left, scaledBox.top, scaledBox.right, scaledBox.bottom, detection.confidence));
                 }
 
-                // Step 5: Draw SCALED bounding boxes on resized image
                 Bitmap annotatedBitmap = studentDetector.drawBoundingBoxes(resizedBitmap, scaledDetections);
                 String imageBase64 = bitmapToBase64Custom(annotatedBitmap, 50);
 
                 Log.d(TAG, "Bounding boxes drawn successfully on resized image");
 
-                // Mark all students as absent initially
                 if (studentList != null && !studentList.isEmpty()) {
                     for (Student student : studentList) {
                         student.setPresent(false);
                     }
                 }
 
-                // Get lecture info from intent
                 Intent currentIntent = getIntent();
                 String lectureCourse = currentIntent.getStringExtra("lecture_course");
                 String lectureTime = currentIntent.getStringExtra("lecture_time");
                 String lectureRoom = currentIntent.getStringExtra("lecture_room");
                 String lectureInstructor = currentIntent.getStringExtra("lecture_instructor");
 
-                // Navigate to result screen
                 int finalTotalDetections = totalDetections;
                 runOnUiThread(() -> {
                     Intent intent = new Intent(AttendanceCameraActivity.this, AttendanceResultActivity.class);
@@ -340,7 +288,6 @@ public class AttendanceCameraActivity extends AppCompatActivity {
                     intent.putExtra("image_base64", imageBase64);
                     intent.putExtra("total_photos", capturedBitmaps.size());
 
-                    // Pass lecture info
                     intent.putExtra("lecture_course", lectureCourse);
                     intent.putExtra("lecture_time", lectureTime);
                     intent.putExtra("lecture_room", lectureRoom);
@@ -364,7 +311,6 @@ public class AttendanceCameraActivity extends AppCompatActivity {
     }
 
     private void initializePermissionLaunchers() {
-        // Camera permission launcher
         cameraPermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
                 isGranted -> {
@@ -375,7 +321,6 @@ public class AttendanceCameraActivity extends AppCompatActivity {
                     }
                 });
 
-        // Storage permission launcher
         storagePermissionLauncher = registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(),
                 isGranted -> {
@@ -460,13 +405,11 @@ public class AttendanceCameraActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        // Release PyTorch model resources
         if (studentDetector != null) {
             studentDetector.release();
             studentDetector = null;
         }
 
-        // Clear bitmaps to free memory
         if (capturedBitmaps != null) {
             capturedBitmaps.clear();
         }

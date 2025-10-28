@@ -39,17 +39,13 @@ public class RosterUploadActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_roster_upload);
 
-        // Get user data from intent
         userId = getIntent().getStringExtra("user_id");
         userName = getIntent().getStringExtra("user_name");
 
-        // Initialize views
         initViews();
 
-        // Setup file picker
         setupFilePicker();
 
-        // Setup listeners
         setupListeners();
     }
 
@@ -61,12 +57,10 @@ public class RosterUploadActivity extends AppCompatActivity {
         headerSubtitle = findViewById(R.id.headerSubtitle);
         instructionText = findViewById(R.id.instructionText);
 
-        // Set header text
         headerTitle.setText("Roster");
         headerSubtitle.setText("Mapping Columns");
         instructionText.setText("Specify the corresponding columns in the Excel file.");
 
-        // Initially disable continue button
         continueButton.setEnabled(false);
         continueButton.setAlpha(0.5f);
     }
@@ -86,7 +80,6 @@ public class RosterUploadActivity extends AppCompatActivity {
 
     private void setupListeners() {
         uploadRosterCard.setOnClickListener(v -> {
-            // Launch file picker for Excel files
             filePickerLauncher.launch("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         });
 
@@ -96,7 +89,6 @@ public class RosterUploadActivity extends AppCompatActivity {
                 return;
             }
 
-            // Get lecture info from intent
             Intent currentIntent = getIntent();
             String lectureCourse = currentIntent.getStringExtra("lecture_course");
             String lectureTime = currentIntent.getStringExtra("lecture_time");
@@ -106,7 +98,6 @@ public class RosterUploadActivity extends AppCompatActivity {
             Intent intent = new Intent(this, AttendanceCameraActivity.class);
             intent.putParcelableArrayListExtra("student_list", new ArrayList<>(studentList));
 
-            // Pass lecture info
             intent.putExtra("lecture_course", lectureCourse);
             intent.putExtra("lecture_time", lectureTime);
             intent.putExtra("lecture_room", lectureRoom);
@@ -118,8 +109,6 @@ public class RosterUploadActivity extends AppCompatActivity {
     }
 
     private void showColumnMappingDialog() {
-        // For now, we'll use default mapping: Column A = ID, Column B = Name
-        // You can enhance this later with a custom dialog for column selection
         AlertDialog.Builder builder = new AlertDialog.Builder(this, R.style.AlertDialogTheme);
         builder.setTitle("Column Mapping")
                 .setMessage("The app will use:\n\n" +
@@ -143,7 +132,6 @@ public class RosterUploadActivity extends AppCompatActivity {
 
             studentList = new ArrayList<>();
 
-            // Skip header row, start from row 1
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
                 if (row != null) {
@@ -168,7 +156,6 @@ public class RosterUploadActivity extends AppCompatActivity {
 
             Log.d(TAG, "Parsed " + totalStudents + " students from Excel");
 
-            // Update UI
             runOnUiThread(() -> {
                 rosterStatusText.setText("✓ " + totalStudents + " students loaded");
                 rosterStatusText.setTextColor(getResources().getColor(R.color.successGreen));
@@ -203,6 +190,6 @@ public class RosterUploadActivity extends AppCompatActivity {
         intent.putExtra("total_students", totalStudents);
         intent.putParcelableArrayListExtra("student_list", new ArrayList<>(studentList));
         startActivity(intent);
-        finish(); // Finish this activity so back button doesn't return here
+        finish();
     }
 }

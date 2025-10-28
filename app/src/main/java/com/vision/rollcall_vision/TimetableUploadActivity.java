@@ -39,7 +39,6 @@ public class TimetableUploadActivity extends AppCompatActivity {
 
     private static final String TAG = "TimetableUploadActivity";
 
-    // UI Components
     private ImageView uploadImageView, previewImageView;
     private Button selectImageButton, processButton, doneButton, manualEntryButton;
     private TextView statusText, instructionText, uploadProgressText;
@@ -47,7 +46,6 @@ public class TimetableUploadActivity extends AppCompatActivity {
     private RecyclerView scheduleRecyclerView;
     private LinearLayout uploadSection, previewSection, scheduleSection;
 
-    // Data Components
     private ActivityResultLauncher<String> imagePickerLauncher;
     private ActivityResultLauncher<Void> cameraLauncher;
     private ActivityResultLauncher<String> cameraPermissionLauncher;
@@ -56,7 +54,6 @@ public class TimetableUploadActivity extends AppCompatActivity {
     private ScheduleAdapter scheduleAdapter;
     private List<ScheduleItem> scheduleList;
 
-    // Firebase
     private FirebaseHelper firebaseHelper;
     private String userId;
     private String userEmail;
@@ -67,15 +64,12 @@ public class TimetableUploadActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_timetable_upload);
 
-        // Initialize Firebase
         firebaseHelper = new FirebaseHelper();
 
-        // Get user data from intent
         userId = getIntent().getStringExtra("user_id");
         userEmail = getIntent().getStringExtra("user_email");
         userName = getIntent().getStringExtra("user_name");
 
-        // Validate user data
         if (userId == null || userId.isEmpty()) {
             Toast.makeText(this, "User session error. Returning to login.", Toast.LENGTH_LONG).show();
             navigateToLogin();
@@ -84,10 +78,8 @@ public class TimetableUploadActivity extends AppCompatActivity {
 
         Log.d(TAG, "TimetableUploadActivity initialized for user: " + userName);
 
-        // Initialize views
         initViews();
 
-        // Setup components
         setupImagePicker();
         setupCameraLauncher();
         setupPermissionLauncher();
@@ -110,11 +102,9 @@ public class TimetableUploadActivity extends AppCompatActivity {
         previewSection = findViewById(R.id.previewSection);
         scheduleSection = findViewById(R.id.scheduleSection);
 
-        // Progress indicators
         uploadProgressBar = findViewById(R.id.uploadProgressBar);
         uploadProgressText = findViewById(R.id.uploadProgressText);
 
-        // Initialize with upload state
         showUploadState();
     }
 
@@ -183,19 +173,15 @@ public class TimetableUploadActivity extends AppCompatActivity {
         });
 
         doneButton.setOnClickListener(v -> {
-            // Save schedule to local database
             if (scheduleList != null && !scheduleList.isEmpty()) {
                 DatabaseHelper dbHelper = new DatabaseHelper(this);
                 dbHelper.saveScheduleItems(scheduleList);
                 Log.d(TAG, "Schedule saved to local database: " + scheduleList.size() + " items");
 
-                // ✨ FIXED: Show saving toast first
                 Toast.makeText(this, "Saving timetable...", Toast.LENGTH_SHORT).show();
 
-                // Disable button to prevent double-click
                 doneButton.setEnabled(false);
 
-                // Save to cloud (async)
                 firebaseHelper.saveTimetableToCloud(userId, scheduleList,
                         new FirebaseHelper.OnSaveListener() {
                             @Override
@@ -204,7 +190,7 @@ public class TimetableUploadActivity extends AppCompatActivity {
                                 runOnUiThread(() -> {
                                     Toast.makeText(TimetableUploadActivity.this,
                                             "Timetable saved & synced!", Toast.LENGTH_SHORT).show();
-                                    navigateToMainActivity(); // ✅ Navigate on success
+                                    navigateToMainActivity();
                                 });
                             }
 
@@ -214,7 +200,7 @@ public class TimetableUploadActivity extends AppCompatActivity {
                                 runOnUiThread(() -> {
                                     Toast.makeText(TimetableUploadActivity.this,
                                             "Saved locally (sync failed)", Toast.LENGTH_SHORT).show();
-                                    navigateToMainActivity(); // ✅ Navigate anyway
+                                    navigateToMainActivity();
                                 });
                             }
                         });

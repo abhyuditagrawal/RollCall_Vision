@@ -17,14 +17,12 @@ public class AttendanceSession implements Parcelable {
     private String imageBase64;
     private List<Student> studentList;
 
-    // NEW FIELDS for lecture info
     private String lectureCourse;
     private String lectureTime;
     private String lectureRoom;
     private String lectureInstructor;
 
     public AttendanceSession() {
-        // Required for Firebase
     }
 
     public AttendanceSession(String userId, String userName, long timestamp,
@@ -40,7 +38,6 @@ public class AttendanceSession implements Parcelable {
         this.studentList = studentList;
     }
 
-    // Getters and Setters
     public String getSessionId() { return sessionId; }
     public void setSessionId(String sessionId) { this.sessionId = sessionId; }
 
@@ -68,7 +65,6 @@ public class AttendanceSession implements Parcelable {
     public List<Student> getStudentList() { return studentList; }
     public void setStudentList(List<Student> studentList) { this.studentList = studentList; }
 
-    // NEW GETTERS AND SETTERS
     public String getLectureCourse() { return lectureCourse; }
     public void setLectureCourse(String lectureCourse) { this.lectureCourse = lectureCourse; }
 
@@ -81,7 +77,6 @@ public class AttendanceSession implements Parcelable {
     public String getLectureInstructor() { return lectureInstructor; }
     public void setLectureInstructor(String lectureInstructor) { this.lectureInstructor = lectureInstructor; }
 
-    // Parcelable implementation
     protected AttendanceSession(Parcel in) {
         sessionId = in.readString();
         userId = in.readString();

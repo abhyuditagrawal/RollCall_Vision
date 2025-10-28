@@ -41,7 +41,6 @@ public class AttendanceHistoryAdapter extends RecyclerView.Adapter<AttendanceHis
     public void onBindViewHolder(@NonNull HistoryViewHolder holder, int position) {
         AttendanceSession session = sessions.get(position);
 
-        // Format date
         SimpleDateFormat dateFormat = new SimpleDateFormat("MMM dd, yyyy", Locale.getDefault());
         SimpleDateFormat timeFormat = new SimpleDateFormat("hh:mm a", Locale.getDefault());
         Date date = new Date(session.getTimestamp());
@@ -52,7 +51,6 @@ public class AttendanceHistoryAdapter extends RecyclerView.Adapter<AttendanceHis
                 session.getLectureCourse() : "Attendance Session");
         holder.studentCountText.setText(session.getTotalStudents() + " students");
 
-        // Set match/mismatch status
         if (session.isMatch()) {
             holder.statusText.setText("Match");
             holder.statusText.setTextColor(ContextCompat.getColor(

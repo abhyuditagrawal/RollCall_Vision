@@ -21,7 +21,6 @@ public class FileManager {
         this.context = context;
     }
 
-    // Save image to internal storage
     public String saveImageToInternalStorage(Uri imageUri, int userId) {
         try {
             Bitmap bitmap = MediaStore.Images.Media.getBitmap(context.getContentResolver(), imageUri);
@@ -34,19 +33,16 @@ public class FileManager {
 
     public String saveImageToInternalStorage(Bitmap bitmap, int userId) {
         try {
-            // Create user-specific directory
             File directory = new File(context.getFilesDir(), "user_" + userId + "/timetables");
             if (!directory.exists()) {
                 boolean created = directory.mkdirs();
                 Log.d(TAG, "Directory created: " + created);
             }
 
-            // Create unique filename
             String timeStamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
             String fileName = "timetable_" + timeStamp + ".jpg";
             File file = new File(directory, fileName);
 
-            // Save bitmap to file
             FileOutputStream fos = new FileOutputStream(file);
             bitmap.compress(Bitmap.CompressFormat.JPEG, 90, fos);
             fos.flush();
@@ -60,12 +56,10 @@ public class FileManager {
         }
     }
 
-    // Get saved image file
     public File getTimetableImage(String imagePath) {
         return new File(imagePath);
     }
 
-    // Get bitmap from saved image path
     public Bitmap getTimetableBitmap(String imagePath) {
         if (imagePath != null && !imagePath.isEmpty()) {
             File file = new File(imagePath);
@@ -76,7 +70,6 @@ public class FileManager {
         return null;
     }
 
-    // Delete image file
     public boolean deleteTimetableImage(String imagePath) {
         if (imagePath != null && !imagePath.isEmpty()) {
             File file = new File(imagePath);
@@ -89,7 +82,6 @@ public class FileManager {
         return false;
     }
 
-    // Get all timetable images for a user
     public File[] getUserTimetableImages(int userId) {
         File directory = new File(context.getFilesDir(), "user_" + userId + "/timetables");
         if (directory.exists()) {

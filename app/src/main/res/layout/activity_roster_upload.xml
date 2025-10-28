@@ -12,7 +12,6 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <!-- Header -->
         <TextView
             android:id="@+id/headerTitle"
             android:layout_width="wrap_content"
@@ -41,7 +40,6 @@
             android:textSize="14sp"
             android:layout_marginBottom="32dp" />
 
-        <!-- Upload Roster Card -->
         <androidx.cardview.widget.CardView
             android:id="@+id/uploadRosterCard"
             android:layout_width="match_parent"
@@ -85,7 +83,6 @@
 
         </androidx.cardview.widget.CardView>
 
-        <!-- Column Mapping Info -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -128,13 +125,11 @@
 
         </androidx.cardview.widget.CardView>
 
-        <!-- Spacer to push button to bottom -->
         <View
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <!-- Continue Button -->
         <Button
             android:id="@+id/continueButton"
             android:layout_width="match_parent"

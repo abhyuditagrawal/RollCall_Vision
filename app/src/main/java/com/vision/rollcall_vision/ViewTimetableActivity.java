@@ -59,7 +59,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
         loadTimetable();
         setupListeners();
 
-        // ✨ AUTO-SYNC: Load from cloud when activity opens
         syncFromCloudOnStart();
     }
 
@@ -88,7 +87,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
     }
 
     private void loadTimetable() {
-        // Clear existing data first
         for (String day : weekSchedule.keySet()) {
             weekSchedule.get(day).clear();
         }
@@ -107,12 +105,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
         }
     }
 
-    // ============ ✨ NEW: AUTO-SYNC ON ACTIVITY START ============
-
-    /**
-     * Automatically sync timetable from cloud when activity opens
-     * Ensures user sees the latest timetable across all devices
-     */
     private void syncFromCloudOnStart() {
         User currentUser = sessionManager.getCurrentUser();
         if (currentUser == null) {
@@ -128,16 +120,13 @@ public class ViewTimetableActivity extends AppCompatActivity {
                     public void onSuccess(List<ScheduleItem> cloudSchedule) {
                         Log.d(TAG, "Cloud sync successful: " + cloudSchedule.size() + " items");
 
-                        // Check if we need to update
                         List<ScheduleItem> localSchedule = databaseHelper.getAllSchedules();
                         if (shouldUpdateFromCloud(localSchedule, cloudSchedule)) {
-                            // Update local database
                             databaseHelper.clearAllSchedules();
                             for (ScheduleItem item : cloudSchedule) {
                                 databaseHelper.addScheduleItem(item);
                             }
 
-                            // Reload UI
                             loadTimetable();
                             Toast.makeText(ViewTimetableActivity.this,
                                     "Timetable synced", Toast.LENGTH_SHORT).show();
@@ -149,14 +138,10 @@ public class ViewTimetableActivity extends AppCompatActivity {
                     @Override
                     public void onFailure(String error) {
                         Log.d(TAG, "Cloud sync failed: " + error);
-                        // Use local data - no toast to avoid annoying user
                     }
                 });
     }
 
-    /**
-     * Check if local timetable should be updated from cloud
-     */
     private boolean shouldUpdateFromCloud(List<ScheduleItem> local, List<ScheduleItem> cloud) {
         if (local == null || local.isEmpty()) {
             return !cloud.isEmpty();
@@ -166,7 +151,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
             return true;
         }
 
-        // Simple content comparison
         for (int i = 0; i < Math.min(local.size(), cloud.size()); i++) {
             ScheduleItem l = local.get(i);
             ScheduleItem c = cloud.get(i);
@@ -180,8 +164,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
         return false;
     }
 
-    // ============ END SYNC LOGIC ============
-
     private void setupListeners() {
         backButton.setOnClickListener(v -> finish());
         reuploadButton.setOnClickListener(v -> showReuploadDialog());
@@ -190,7 +172,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
             Chip selectedChip = findViewById(checkedId);
             if (selectedChip != null) {
                 currentDay = selectedChip.getText().toString();
-                // Handle short names
                 if (currentDay.equals("Mon")) currentDay = "Monday";
                 else if (currentDay.equals("Tue")) currentDay = "Tuesday";
                 else if (currentDay.equals("Wed")) currentDay = "Wednesday";
@@ -214,7 +195,7 @@ public class ViewTimetableActivity extends AppCompatActivity {
             User currentUser = sessionManager.getCurrentUser();
 
             switch (which) {
-                case 0: // Upload new image
+                case 0:
                     Intent uploadIntent = new Intent(this, TimetableUploadActivity.class);
                     if (currentUser != null) {
                         uploadIntent.putExtra("user_id", currentUser.getId());
@@ -225,7 +206,7 @@ public class ViewTimetableActivity extends AppCompatActivity {
                     finish();
                     break;
 
-                case 1: // Manual entry
+                case 1:
                     Intent manualIntent = new Intent(this, ManualTimetableActivity.class);
                     if (currentUser != null) {
                         manualIntent.putExtra("user_id", currentUser.getId());
@@ -236,7 +217,7 @@ public class ViewTimetableActivity extends AppCompatActivity {
                     finish();
                     break;
 
-                case 2: // Clear all
+                case 2:
                     showClearConfirmation();
                     break;
             }
@@ -253,7 +234,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
                 .setPositiveButton("Clear All", (dialog, which) -> {
                     databaseHelper.clearSchedule();
 
-                    // ✨ Delete from cloud
                     User currentUser = sessionManager.getCurrentUser();
                     if (currentUser != null) {
                         firebaseHelper.deleteTimetableFromCloud(currentUser.getId(),
@@ -334,7 +314,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
                 weekSchedule.get(currentDay).add(newItem);
                 updateDisplay();
 
-                // ✨ Sync to cloud
                 syncToCloud();
 
                 Toast.makeText(this, "Lecture added", Toast.LENGTH_SHORT).show();
@@ -358,7 +337,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
         Button cancelButton = dialogView.findViewById(R.id.cancelButton);
         Button addButton = dialogView.findViewById(R.id.addButton);
 
-        // Pre-fill existing data
         timeEditText.setText(item.getTime());
         subjectEditText.setText(item.getSubject());
         roomEditText.setText(item.getRoom());
@@ -387,7 +365,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
             databaseHelper.updateScheduleItem(item);
             updateDisplay();
 
-            // ✨ Sync to cloud
             syncToCloud();
 
             Toast.makeText(this, "Lecture updated", Toast.LENGTH_SHORT).show();
@@ -406,7 +383,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
                     weekSchedule.get(currentDay).remove(position);
                     updateDisplay();
 
-                    // ✨ Sync to cloud
                     syncToCloud();
 
                     Toast.makeText(this, "Lecture deleted", Toast.LENGTH_SHORT).show();
@@ -415,10 +391,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
                 .show();
     }
 
-    /**
-     * Sync current timetable to cloud
-     * Called after any local modification (add/edit/delete)
-     */
     private void syncToCloud() {
         User currentUser = sessionManager.getCurrentUser();
         if (currentUser == null) {
@@ -426,7 +398,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
             return;
         }
 
-        // Get all schedule items from database
         List<ScheduleItem> allSchedule = databaseHelper.getAllSchedules();
         if (allSchedule == null || allSchedule.isEmpty()) {
             Log.d(TAG, "No schedule to sync");
@@ -468,7 +439,6 @@ public class ViewTimetableActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Reload timetable when returning to activity
         initializeWeekSchedule();
         loadTimetable();
     }

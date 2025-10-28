@@ -12,7 +12,6 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <!-- Photo Thumbnail -->
         <ImageView
             android:id="@+id/photoThumbnail"
             android:layout_width="match_parent"
@@ -20,7 +19,6 @@
             android:scaleType="centerCrop"
             android:background="#2E2E2E"/>
 
-        <!-- Remove Button (Top-Right Corner) -->
         <ImageButton
             android:id="@+id/removePhotoButton"
             android:layout_width="32dp"

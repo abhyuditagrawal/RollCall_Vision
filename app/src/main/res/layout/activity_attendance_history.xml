@@ -6,7 +6,6 @@
     android:orientation="vertical"
     android:padding="24dp">
 
-    <!-- Header -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -24,7 +23,6 @@
         android:textSize="14sp"
         android:layout_marginBottom="24dp" />
 
-    <!-- Loading Progress -->
     <ProgressBar
         android:id="@+id/loadingProgress"
         android:layout_width="wrap_content"
@@ -33,7 +31,6 @@
         android:layout_marginTop="50dp"
         android:visibility="gone" />
 
-    <!-- Empty State -->
     <TextView
         android:id="@+id/emptyText"
         android:layout_width="wrap_content"
@@ -45,7 +42,6 @@
         android:textSize="16sp"
         android:visibility="gone" />
 
-    <!-- History List -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/historyRecyclerView"
         android:layout_width="match_parent"

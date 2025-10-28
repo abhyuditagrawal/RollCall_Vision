@@ -11,7 +11,6 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Header Section -->
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -27,7 +26,6 @@
                 android:padding="20dp"
                 android:gravity="center_vertical">
 
-                <!-- Profile Image -->
                 <androidx.cardview.widget.CardView
                     android:layout_width="60dp"
                     android:layout_height="60dp"
@@ -45,7 +43,6 @@
 
                 </androidx.cardview.widget.CardView>
 
-                <!-- User Info -->
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -80,7 +77,6 @@
 
                 </LinearLayout>
 
-                <!-- Logout Button -->
                 <Button
                     android:id="@+id/logoutButton"
                     android:layout_width="wrap_content"
@@ -98,7 +94,6 @@
 
         </androidx.cardview.widget.CardView>
 
-        <!-- Dashboard Title -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -110,21 +105,18 @@
             android:textSize="24sp"
             android:textStyle="bold" />
 
-        <!-- Dashboard Cards Grid -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
             android:orientation="vertical">
 
-            <!-- First Row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:layout_marginBottom="16dp">
 
-                <!-- Timetable Card -->
                 <androidx.cardview.widget.CardView
                     android:id="@+id/timetableCard"
                     android:layout_width="0dp"
@@ -165,7 +157,6 @@
 
                 </androidx.cardview.widget.CardView>
 
-                <!-- Attendance Card -->
                 <androidx.cardview.widget.CardView
                     android:id="@+id/attendanceCard"
                     android:layout_width="0dp"
@@ -208,14 +199,12 @@
 
             </LinearLayout>
 
-            <!-- Second Row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:paddingBottom="32dp">
 
-                <!-- Settings Card -->
                 <androidx.cardview.widget.CardView
                     android:id="@+id/settingsCard"
                     android:layout_width="0dp"
@@ -256,7 +245,6 @@
 
                 </androidx.cardview.widget.CardView>
 
-                <!-- Attendance History Card -->
                 <androidx.cardview.widget.CardView
                     android:id="@+id/attendanceHistoryCard"
                     android:layout_width="0dp"

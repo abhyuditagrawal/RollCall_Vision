@@ -13,7 +13,6 @@
         android:orientation="vertical"
         android:padding="32dp">
 
-        <!-- App Logo -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -21,7 +20,6 @@
             android:gravity="center"
             android:orientation="vertical">
 
-            <!-- Logo Background Circle -->
             <androidx.cardview.widget.CardView
                 android:layout_width="100dp"
                 android:layout_height="100dp"
@@ -30,7 +28,6 @@
                 app:cardElevation="8dp"
                 app:cardBackgroundColor="@color/primaryBlue">
 
-                <!-- Person Icon for Sign Up -->
                 <ImageView
                     android:layout_width="50dp"
                     android:layout_height="50dp"
@@ -40,7 +37,6 @@
 
             </androidx.cardview.widget.CardView>
 
-            <!-- App Title -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -59,13 +55,11 @@
 
         </LinearLayout>
 
-        <!-- Sign Up Form -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Full Name Input -->
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -98,7 +92,6 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Email Input -->
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -131,7 +124,6 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Password Input -->
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -166,7 +158,6 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Password Requirements -->
             <TextView
                 android:id="@+id/passwordRequirementsText"
                 android:layout_width="match_parent"
@@ -179,7 +170,6 @@
                 android:textSize="12sp"
                 android:fontFamily="monospace" />
 
-            <!-- Confirm Password Input -->
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -214,7 +204,6 @@
 
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Terms and Conditions Checkbox -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -239,7 +228,6 @@
 
             </LinearLayout>
 
-            <!-- Sign Up Button -->
             <Button
                 android:id="@+id/signUpButton"
                 android:layout_width="match_parent"
@@ -253,7 +241,6 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <!-- Back to Login -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

@@ -32,22 +32,18 @@ public class AttendanceHistoryActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_attendance_history);
 
-        // Initialize views
         historyRecyclerView = findViewById(R.id.historyRecyclerView);
         loadingProgress = findViewById(R.id.loadingProgress);
         emptyText = findViewById(R.id.emptyText);
 
-        // Initialize helpers
         firebaseHelper = new FirebaseHelper();
         sessionManager = new SessionManager(this);
         sessionList = new ArrayList<>();
 
-        // Setup RecyclerView
         historyRecyclerView.setLayoutManager(new LinearLayoutManager(this));
         adapter = new AttendanceHistoryAdapter(sessionList, this::onSessionClick);
         historyRecyclerView.setAdapter(adapter);
 
-        // Load attendance sessions
         loadAttendanceSessions();
     }
 
@@ -104,7 +100,6 @@ public class AttendanceHistoryActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Reload sessions when returning from detail screen
         loadAttendanceSessions();
     }
 }
